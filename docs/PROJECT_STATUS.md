@@ -9,6 +9,10 @@
 
 **Repository** · [Private development branch](https://github.com/balajiraparti/WAAP/tree/dev) · [Commit history](https://github.com/balajiraparti/WAAP/commits/dev/). The main branch starts at `3440c18` with housekeeping files only. Release is deferred.
 
+### December 18, 2026 · M18 · Live connection check
+
+WhatsApp and n8n reported connected. Aggregate portal counters showed one live FreeModel decision and one self-chat submission, with no fallback or workflow failure. No controlled test marker was observed. A submission ID is not a delivery receipt. Next confirm arrival on the phone and check a tagged urgent message and a routine control. No message, sender or account data recorded.
+
 ### December 18, 2026 · M17 · Model-based triage
 
 Published the seven-node portal workflow with FreeModel classification for incoming and preview text. Preserved VIP priority, local fallback and self-only routing. Verified the health bypass, critical urgent-call classification and suppression of a promotional interview through the local webhook. Added tests for request minimization and output validation. No real phone delivery tested. Next check model latency and false positives on the owner's test account.
