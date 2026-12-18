@@ -1,0 +1,129 @@
+import { createServer } from 'node:http';
+import { readFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { homedir } from 'node:os';
+import makeWASocket, { DEFAULT_CONNECTION_CONFIG, DisconnectReason, useSqliteAuthState } from '@whiskeysockets/baileys';
+import QRCode from 'qrcode';
+import { selfJid } from './session.mjs';
+import { classify, createPipeline } from './pipeline.mjs';
+
+const { secret } = JSON.parse(readFileSync(new URL('../../.local/portal-auth.json', import.meta.url)));
+const decide = event => classify(secret, event);
+const host = '127.0.0.1:8787';
+const state = { connection: 'Offline', qr: '', workflow: 'Checking', rows: [] };
+let socket, storage, generation = 0;
+function publish(row) {
+  state.rows.unshift(row);
+  state.rows.length = Math.min(50, state.rows.length);
+}
+
+async function connect(epoch, restart = false) {
+  state.connection = 'Connecting';
+  const dir = join(process.env.LOCALAPPDATA || join(homedir(), '.local', 'share'), 'WAAP', 'session');
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  storage ??= await useSqliteAuthState({ dbPath: join(dir,'whatsapp.sqlite'), driver:'node:sqlite' });
+  if (generation !== epoch) return;
+  const sock = makeWASocket({
+    auth: storage.state, logger: DEFAULT_CONNECTION_CONFIG.logger.child({}, { level: 'silent' }),
+    markOnlineOnConnect: false, syncFullHistory: false, emitOwnEvents: false,
+  });
+  socket = sock;
+  const active = () => socket === sock && generation === epoch;
+  const pipeline = createPipeline(decide, publish, () => active() && state.connection === 'Connected');
+  sock.ev.on('creds.update', () => {
+    if (active()) storage.saveCreds().catch(() => { if (active()) stop('Storage error'); });
+  });
+  sock.ev.on('chats.update', pipeline.update);
+  sock.ev.on('chats.upsert', pipeline.update);
+  sock.ev.on('messaging-history.set', ({chats}) => pipeline.update(chats ?? []));
+  sock.ev.on('messages.upsert', batch => {
+    if (active() && state.connection === 'Connected') pipeline.accept(batch, sock);
+  });
+  sock.ev.on('connection.update', async ({qr,connection,lastDisconnect}) => {
+    if (!active()) return;
+    try {
+      if (qr) {
+        state.connection = 'Scan QR';
+        const image = await QRCode.toDataURL(qr, { width: 360, margin: 3 });
+        if (active() && state.connection === 'Scan QR') state.qr = image;
+      }
+      if (connection === 'open') {
+        selfJid(sock.user?.id);
+        state.connection = 'Connected';
+        state.qr = '';
+      }
+      if (connection === 'close') {
+        state.qr = '';
+        socket = undefined;
+        const code = lastDisconnect?.error?.output?.statusCode;
+        if (!restart && code === DisconnectReason.restartRequired) await connect(epoch, true);
+        else state.connection = code === DisconnectReason.loggedOut ? 'Logged out' : 'Disconnected';
+      }
+    } catch { if (generation === epoch) stop('Connection failed'); }
+  });
+}
+
+function stop(label = 'Offline') {
+  generation++;
+  const old = socket;
+  socket = undefined;
+  state.connection = label;
+  state.qr = '';
+  state.rows = [];
+  old?.end(undefined).catch(() => {});
+}
+
+async function sample(body) {
+  const event = { source: 'simulator', eventType: 'message', messageId: crypto.randomUUID(),
+    chatId: 'demo@g.us', chatName: 'Demo group', isGroup: true, isMuted: true, isArchived: false,
+    senderId: 'demo', senderName: 'Demo sender', isFromMe: false, mediaType: 'none',
+    body, timestamp: new Date().toISOString() };
+  const result = await decide(event);
+  return { ...result, demo:true, text:body, time: Date.now(), chat:event.chatName,
+    sender:event.senderName, status:result.alert ? 'Preview only' : 'No alert' };
+}
+async function check() {
+  try { await sample('WAAP connection check'); state.workflow = 'Connected'; }
+  catch { state.workflow = 'Unavailable'; }
+}
+check();
+setInterval(check, 60000).unref();
+
+const files = new Map([['/',['index.html','text/html']],['/app.js',['app.js','text/javascript']],['/style.css',['style.css','text/css']]]);
+createServer(async (req,res) => {
+  const finish = (code,value) => { res.statusCode = code; res.end(JSON.stringify(value)); };
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('Content-Type','application/json');
+  res.setHeader('Content-Security-Policy',"default-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
+  res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== 'http://'+host)) return finish(403);
+  try {
+    if (req.method === 'GET' && files.has(req.url)) {
+      const [file,type] = files.get(req.url);
+      res.setHeader('Content-Type',type+'; charset=utf-8');
+      return res.end(readFileSync(new URL('../public/'+file,import.meta.url)));
+    }
+    if (req.headers['x-waap'] !== 'portal') return finish(403);
+    if (req.method === 'GET' && req.url === '/state') return finish(200,state);
+    if (req.method !== 'POST' || req.headers.origin !== 'http://'+host) return finish(403);
+    if (req.url === '/connect') {
+      if (socket || state.connection === 'Connecting') return finish(409);
+      const epoch = ++generation;
+      connect(epoch).catch(() => { if (epoch === generation) stop('Connection failed'); });
+    } else if (req.url === '/stop') stop();
+    else if (req.url === '/clear') state.rows = [];
+    else if (req.url === '/demo') {
+      let input = '';
+      req.setEncoding('utf8');
+      for await (const chunk of req) {
+        input += chunk;
+        if (input.length > 500) return finish(413);
+      }
+      if (!input.trim()) return finish(400);
+      try { publish(await sample(input)); state.workflow = 'Connected'; }
+      catch { state.workflow = 'Unavailable'; return finish(502); }
+    } else return finish(404);
+    finish(200,{ok:true});
+  } catch { finish(500); }
+}).listen(8787,'127.0.0.1',()=>console.log('WAAP http://'+host));

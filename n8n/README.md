@@ -1,8 +1,8 @@
 # Versioned n8n files
 
-The three inactive product workflows in [workflows](workflows/) and the [manual setup helper](setup/seed-defaults.json) are JSON snapshots from the local instance. The [schema](schemas/data-tables.json) describes seven tables and contains five sample rules and four sample playbook records. Example phone numbers are fictional. There is no chat history, credential export or database backup here.
+The three legacy product drafts and the new [portal classifier](workflows/portal.json) are stored as inactive templates. The [manual setup helper](setup/seed-defaults.json) creates the seven [tables](schemas/data-tables.json) with five sample rules and four sample playbook records. Example phone numbers are fictional. See [portal installation](../docs/PORTAL.md) to publish only the classifier.
 
-**Leave these drafts inactive.** SUB-1 and WF-ERR still reference the former Telegram and email design. The standalone [self-chat test](../docs/SELF_CHAT.md) does not call them.
+**Leave WF-1, SUB-1 and WF-ERR inactive.** These legacy drafts reference the former Telegram and email design. The portal and standalone [self-chat test](../docs/SELF_CHAT.md) do not call them.
 
 ## Restore into an empty local instance
 

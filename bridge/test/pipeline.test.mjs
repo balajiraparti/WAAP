@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { classify, createPipeline } from '../src/pipeline.mjs';
+
+function incoming(body, id, own = false) {
+  return {
+    key: { remoteJid: '1000000004@g.us', participant: '12025550103@s.whatsapp.net', id, fromMe: own },
+    messageTimestamp: 1797595200, pushName: 'Test sender', message: { conversation: body },
+  };
+}
+
+function fixture(decide) {
+  const sends = [], rows = [];
+  const socket = {
+    user: { id: '12025550104:7@s.whatsapp.net' },
+    async sendMessage(to, payload) {
+      sends.push({to, ...payload});
+      return {key:{id:'simulated'}};
+    },
+  };
+  const pipe = createPipeline(decide, row => rows.push(row), () => true);
+  pipe.update([{id:'1000000004@g.us', name:'Pilot group', archived:true}]);
+  return { socket, pipe, rows, sends };
+}
+
+test('only one self-send for a match across history, duplicates and echoes', async () => {
+  const {socket,pipe,rows,sends} = fixture(async e => {
+    assert.equal(e.isArchived,true);
+    return { alert:'(WAAA) [NORMAL] Test', severity:'normal' };
+  });
+  const item = incoming('Deadline','1');
+  await pipe.accept({type:'append',messages:[item]},socket);
+  assert.equal(sends.length,0);
+  await pipe.accept({type:'notify',messages:[item,item,incoming('Deadline','2',true),incoming('(WAAA) echo','3')]},socket);
+  assert.deepEqual(sends,[{to:'12025550104@s.whatsapp.net',text:'(WAAA) [NORMAL] Test'}]);
+  assert.equal(rows[0].status,'Submitted to self');
+});
+
+test('workflow failure never sends or blocks the next result', async () => {
+  const {socket,pipe,rows,sends} = fixture(async e => {
+    if (e.messageId === '1') throw Error('offline');
+    return { alert:null, severity:'none' };
+  });
+  await pipe.accept({type:'notify',messages:[incoming('hi','1'),incoming('hi','2')]},socket);
+  assert.deepEqual(rows.map(r=>r.status),['Workflow failed','No alert']);
+  assert.equal(sends.length,0);
+});
+
+test('local n8n integration with simulated phone', {skip:process.env.WAAP_INTEGRATION !== '1'}, async () => {
+  const {secret} = JSON.parse(readFileSync(new URL('../../.local/portal-auth.json',import.meta.url)));
+  const {socket,pipe,rows,sends} = fixture(e=>classify(secret,e));
+  const messages = ['Deadline tomorrow','interview today','no deadline','hello'].map((text,i)=>incoming(text,String(i)));
+  await pipe.accept({type:'notify',messages},socket);
+  assert.deepEqual(rows.map(r=>r.severity),['normal','critical','none','none']);
+  assert.equal(sends.length,2);
+  assert.ok(sends.every(m=>m.to==='12025550104@s.whatsapp.net'));
+});

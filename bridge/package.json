@@ -4,6 +4,7 @@
   "type": "module",
   "engines": { "node": ">=22.16.0" },
   "scripts": {
+    "portal": "node src/portal.mjs",
     "demo": "node src/demo.mjs",
     "register": "node src/cli.mjs register",
     "test-self": "node src/cli.mjs test-self",

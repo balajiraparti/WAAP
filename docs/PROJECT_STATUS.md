@@ -1,13 +1,17 @@
 # Project Status Report: WAAA (WhatsApp Alert & Automation Assistant)
 
 **Last Updated** December 18, 2026
-**Current phase** [Milestone 2 · Offline input](SELF_CHAT.md#milestone-2--offline-input). Owner pairing and phone validation remain pending.
+**Current phase** [Local portal and n8n classification](PORTAL.md). Phone validation pending.
 **Runtime** Docker Desktop, n8n 3.6.8 on http://localhost:5678. The Cloud trial expired.
 **Memory design** Pattern A+ remains planned.
 
 ## 1. Current status
 
 **Repository** · [Private development branch](https://github.com/balajiraparti/WAAP/tree/dev) · [Commit history](https://github.com/balajiraparti/WAAP/commits/dev/). The main branch starts at `3440c18` with housekeeping files only. Release is deferred.
+
+### December 18, 2026 · M16 · Local portal and live text pipeline
+
+Added the browser portal, explicit QR connection, Baileys incoming text pipeline, self-only submission, activity feed and installer. Published only WaapPortalFlow01 locally with header authentication. Verified the browser QR prompt and deadline preview, HTTP 403 without credentials, and four synthetic texts through real n8n with two simulated self-sends. No real phone delivery verified. Next step is the two-message phone test in PORTAL.md.
 
 ### December 18, 2026 · M15 · One incoming message
 

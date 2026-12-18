@@ -1,0 +1,141 @@
+{
+  "id": "WaapPortalFlow01",
+  "name": "WAAP • Classify portal text",
+  "description": "Return a decision to the self-chat bridge. Bind an HTTP Header Auth credential before publication.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "23443f29-b269-41d2-a37a-641fffb0bd2f",
+      "name": "Receive WAAA Ingest Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "waap-portal",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {},
+        "responseData": "firstEntryJson"
+      }
+    },
+    {
+      "id": "e4aef7f8-e050-47dc-8b50-9a2b17313938",
+      "name": "Load Active Rules",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "uZl7KCKPV2jsTqNn"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "enabled",
+              "condition": "isTrue"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "4d447860-95d9-4ab1-acbf-c83394823577",
+      "name": "Load Skill Playbook",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "CGVFFEcjugGCwIx7"
+        },
+        "filters": {},
+        "matchType": "allConditions",
+        "operation": "get",
+        "resource": "row",
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "c7c20af2-922c-49fe-8b6e-1680afbb9db4",
+      "name": "Evaluate UC-1 and UC-2 Triage",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Join webhook event + WAAA Rules + WAAA Skill Store + optional edit original row for UC-1 & UC-2 triage\nconst rawEvent = $('Receive WAAA Ingest Webhook').first().json.body;\nconst rules = $('Load Active Rules').all().map((item) => item.json).filter((r) => r && r.ruleKey && r.enabled === true);\nconst skillRows = $('Load Skill Playbook').all().map((item) => item.json).filter((s) => s && s.skillKey);\n\nif (!rawEvent || rawEvent.eventType !== 'message' || rawEvent.isFromMe !== false || typeof rawEvent.body !== 'string' || !rawEvent.body.trim()) throw new Error(\"Expected incoming text\");\nconst event = rawEvent;\nconst coreRow = skillRows.find((s) => s.skillKey === 'core') || {};\nconst fpRow = skillRows.find((s) => s.skillKey === 'false-positives') || {};\nconst skillLoaded = String(coreRow.markdownContent || '').length > 0;\n\n// Extract bullet-line backtick patterns ONLY from the pattern clause before the em-dash description\nconst suppressionPhrases = [];\nfor (const line of String(fpRow.markdownContent || '').split(/\\r?\\n/)) {\n  const trimmed = line.trim();\n  if (!trimmed.startsWith('-')) continue;\n  const patternClause = trimmed.slice(1).split(/\\s+(?:[—–]|-{1,2})\\s+/)[0];\n  const backtickMatches = patternClause.match(/`([^`]+)`/g) || [];\n  for (const token of backtickMatches) {\n    const clean = token.slice(1, -1).trim().toLowerCase();\n    if (clean) {\n      suppressionPhrases.push(clean);\n    }\n  }\n}\n\nfunction normJid(value) {\n  return String(value || '')\n    .trim()\n    .toLowerCase()\n    .replace(/@(s\\.whatsapp\\.net|lid|g\\.us)$/i, '')\n    .replace(/:\\d+$/, '');\n}\n\nfunction escRegex(str) {\n  return String(str).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\n}\n\nconst senderIds = new Set(\n  [normJid(event.senderId), normJid(event.senderAlt)].filter(Boolean)\n);\nconst bodyText = String(event.body || '');\nconst bodyLower = bodyText.toLowerCase();\n\nconst contactMatches = [];\nconst keywordMatches = [];\nlet highestSeverity = 'none';\nlet negatedAllKeywords = false;\n\nfunction scopeMatches(rule) {\n  return (\n    rule.chatScope === 'all' ||\n    (rule.chatScope === 'muted_or_archived' && Boolean(event.isMuted || event.isArchived)) ||\n    (rule.chatScope === 'group' && Boolean(event.isGroup)) ||\n    (rule.chatScope === 'personal' && !event.isGroup)\n  );\n}\n\nfunction bumpSeverity(priority) {\n  if (priority === 'critical') {\n    highestSeverity = 'critical';\n  } else if (highestSeverity === 'none') {\n    highestSeverity = 'normal';\n  }\n}\n\nif (!event.isFromMe) {\n  // 1. Evaluate UC-1 Contact Rules\n  for (const rule of rules) {\n    if (rule.ruleType !== 'contact' || !scopeMatches(rule)) continue;\n    const pNorm = normJid(rule.pattern);\n    const altNorm = normJid(rule.altPattern);\n    const matchesSender =\n      (pNorm && senderIds.has(pNorm)) ||\n      (altNorm && senderIds.has(altNorm));\n    if (matchesSender) {\n      contactMatches.push(rule);\n      bumpSeverity(rule.priority);\n    }\n  }\n\n  // 2. Evaluate UC-2 Keyword Rules (word-boundary regex + negation guard, EC-13)\n  let rawKeywordHits = 0;\n  let negatedHits = 0;\n  for (const rule of rules) {\n    if (rule.ruleType !== 'keyword' || !scopeMatches(rule)) continue;\n    const kw = String(rule.pattern || '').trim();\n    if (!kw) continue;\n    const kwRegex = new RegExp('(?:^|[^A-Za-z0-9_])' + escRegex(kw) + '(?:$|[^A-Za-z0-9_])', 'i');\n    if (!kwRegex.test(bodyText)) continue;\n    rawKeywordHits++;\n\n    const negPrefix = new RegExp(\n      '(?:^|[^A-Za-z0-9_])(?:no|not(?:\\\\s+(?:a|an|the))?|without|zero|never)\\\\s+(?:any\\\\s+|upcoming\\\\s+|new\\\\s+|urgent\\\\s+)?' + escRegex(kw) + '(?:$|[^A-Za-z0-9_])',\n      'i'\n    );\n    const negSuffix = new RegExp(\n      '(?:^|[^A-Za-z0-9_])' + escRegex(kw) + '\\\\s+(?:is\\\\s+)?(?:not\\\\s+happening|not\\\\s+applicable|false\\\\s+alarm)(?:$|[^A-Za-z0-9_])',\n      'i'\n    );\n    if (negPrefix.test(bodyText) || negSuffix.test(bodyText)) {\n      negatedHits++;\n      continue;\n    }\n\n    keywordMatches.push(rule);\n  }\n  if (rawKeywordHits > 0 && keywordMatches.length === 0 && negatedHits === rawKeywordHits) {\n    negatedAllKeywords = true;\n  }\n}\n\n// 3. Apply learned false-positives.md suppression ONLY when no VIP contact matched (EC-25 precedence)\nlet suppressedBySkill = false;\nif (contactMatches.length === 0 && keywordMatches.length > 0 && suppressionPhrases.length > 0) {\n  const matchedFP = suppressionPhrases.find((phrase) => bodyLower.includes(phrase));\n  if (matchedFP) {\n    suppressedBySkill = true;\n    keywordMatches.length = 0;\n  }\n}\nfor (const rule of keywordMatches) {\n  bumpSeverity(rule.priority);\n}\nif (contactMatches.length === 0 && keywordMatches.length === 0) {\n  highestSeverity = 'none';\n}\n\nconst matchedRules = [\n  ...contactMatches.map((r) => r.ruleKey),\n  ...keywordMatches.map((r) => r.ruleKey),\n];\n\n\nconst category = contactMatches.length ? 'VIP' : keywordMatches.length ? 'Keyword' :\n  suppressedBySkill || negatedAllKeywords ? 'Suppressed' : 'Routine';\nconst alert = highestSeverity === 'none' ? null :\n  '(WAAA) [' + highestSeverity.toUpperCase() + ' · ' + category + '] ' +\n  String(event.chatName || 'WhatsApp').slice(0,80) + ' — ' +\n  String(event.senderName || 'Unknown').slice(0,60) + ': ' + bodyText.slice(0,500);\nreturn [{json:{messageId:event.messageId,category,severity:highestSeverity,alert}}];"
+      },
+      "executeOnce": true,
+      "notes": "Why Code: Joins webhook, WAAA Rules, WAAA Skill Store, and edit cache for word-boundary regex and suppression matching",
+      "notesInFlow": true
+    }
+  ],
+  "connections": {
+    "Receive WAAA Ingest Webhook": {
+      "main": [
+        [
+          {
+            "node": "Load Active Rules",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Load Active Rules": {
+      "main": [
+        [
+          {
+            "node": "Load Skill Playbook",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Load Skill Playbook": {
+      "main": [
+        [
+          {
+            "node": "Evaluate UC-1 and UC-2 Triage",
+            "index": 0,
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "availableInMCP": false,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  }
+}
