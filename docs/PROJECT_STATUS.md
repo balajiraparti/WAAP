@@ -1,13 +1,17 @@
 # Project Status Report: WAAA (WhatsApp Alert & Automation Assistant)
 
 **Last Updated** December 18, 2026
-**Current phase** [Milestone 1 · WhatsApp self-chat only](SELF_CHAT.md). Owner pairing and phone validation pending.
+**Current phase** [Milestone 2 · Offline input](SELF_CHAT.md#milestone-2--offline-input). Owner pairing and phone validation remain pending.
 **Runtime** Docker Desktop, n8n 3.6.8 on http://localhost:5678. The Cloud trial expired.
 **Memory design** Pattern A+ remains planned.
 
 ## 1. Current status
 
 **Repository** · [Private development branch](https://github.com/balajiraparti/WAAP/tree/dev) · [Commit history](https://github.com/balajiraparti/WAAP/commits/dev/). The main branch starts at `3440c18` with housekeeping files only. Release is deferred.
+
+### December 18, 2026 · M15 · One incoming message
+
+Added a single-chat Baileys input reader, offline demo and four tests. The synthetic protobuf example produced one normalized message and zero duplicate events. The exported WF-1 schema accepted a valid group event and rejected a missing sender. No live session, n8n changes or outbound messages. Deduplication is in memory. Next, test one deadline rule with an authenticated local workflow and a simulated self-only destination.
 
 ### December 18, 2026 · M14 · Version control and workflow snapshots
 

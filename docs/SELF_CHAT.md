@@ -39,9 +39,15 @@ The local Baileys SQLite database in `%LOCALAPPDATA%\WAAP\session` contains sens
 
 To revoke access, log out the linked device from WhatsApp on your phone. If the credentials expired, first confirm the device is unlinked, close the utility and remove the dedicated `WAAP\session` folder under Local AppData before pairing again. If the QR wraps, widen the terminal and retry. If registration times out, inspect Linked devices before scanning again.
 
+## Milestone 2 · Offline input
+
+From the repository root run `npm --prefix bridge run demo`. On a fresh checkout install dependencies with `npm --prefix bridge ci --ignore-scripts` first. The demo uses the Baileys protobuf codec to encode and decode a fictional group message, prints one normalized event and checks that replay produces no second event. It never connects to WhatsApp or n8n. Do not forward the sample output to a production webhook.
+
+The reader accepts plain or extended text from one specified direct chat or group with known mute and archive flags. It skips history, outgoing messages, unsupported content and other chats. Duplicate protection covers the last 1,000 accepted IDs per reader and resets on restart. An offline test runs the exported WF-1 schema expression. Live chat state, persistent deduplication and HTTP delivery remain future work.
+
 ## Next small milestones
 
 1. **Owner pairing and one self-test** — implemented here. Complete the phone checks above.
-2. **One input** — normalize a single synthetic message into the [ingestion contract](API_AND_WEBHOOK_CONTRACTS.md). Reject unrelated chats, outgoing messages, history and repeated deliveries. Verify the normalized event without sending.
+2. **One input** — implemented offline against the [ingestion contract](API_AND_WEBHOOK_CONTRACTS.md).
 3. **One rule** — prove the normal `deadline` case and a negative control through a private authenticated WF-1. Keep the old Cloud exports inactive. Replace SUB-1 with a self-only send path and remove Telegram dependencies from WF-ERR before any publication. Accept only a self target resolved from the socket. Record accepted, failed and unknown outcomes separately.
 4. **One live test chat** — opt in a consenting test group, validate a muted VIP, and confirm one self-message without a loop. Then add edits, time-based critical escalation and other features separately.

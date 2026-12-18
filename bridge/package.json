@@ -4,6 +4,7 @@
   "type": "module",
   "engines": { "node": ">=22.16.0" },
   "scripts": {
+    "demo": "node src/demo.mjs",
     "register": "node src/cli.mjs register",
     "test-self": "node src/cli.mjs test-self",
     "status": "node src/cli.mjs status",

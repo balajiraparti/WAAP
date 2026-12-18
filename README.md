@@ -2,9 +2,9 @@
 
 Development happens on [dev](https://github.com/balajiraparti/WAAP/tree/dev). The completed project will move to `main` at release. Browse the [commit history](https://github.com/balajiraparti/WAAP/commits/dev/), [session notes](docs/PROJECT_STATUS.md) and [n8n workflow snapshots](n8n/README.md).
 
-**Start here · [Register WhatsApp and test Message Yourself](docs/SELF_CHAT.md)**
+**Start here · [Preview one incoming message offline](docs/SELF_CHAT.md#milestone-2--offline-input)**
 
-This milestone links one local account and lets you submit one self-test. WhatsApp self-chat is the only destination. Live chat monitoring and automatic alerts are pending. See [local n8n setup](docs/LOCAL.md) and [project status](docs/PROJECT_STATUS.md).
+Run `npm --prefix bridge run demo` from the repository root after installing dependencies. No pairing is needed. WhatsApp self-chat remains the only planned destination. Live chat monitoring and automatic alerts are pending. See [local n8n setup](docs/LOCAL.md) and [project status](docs/PROJECT_STATUS.md).
 
 **WAAA** is a personal WhatsApp alert assistant built around a Node.js Baileys bridge, local n8n workflows and a planned preference playbook.
 
