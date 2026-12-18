@@ -13,6 +13,14 @@ The Windows Node process receives Baileys notify batches. It processes incoming 
 
 The server posts to the authenticated local `/webhook/waap-portal` endpoint. [WAAP • Classify portal text](http://localhost:5678/workflow/WaapPortalFlow01) returns category, severity and formatted alert. Only the bridge can send to its own linked identity. Recent previews and live results share a 50-entry memory buffer. No durable queue or automatic retry exists. Failed requests and uncertain sends appear in the feed. The portal checks the workflow every minute with synthetic text.
 
+## FreeModel classification
+
+All live incoming texts and test inputs use FreeModel's OpenAI-compatible chat completions endpoint with `deepseek-v4.1-flash-1017`. Only the first 4,000 characters of message text are included alongside the fixed instructions. Names or numbers in the text itself will also be transmitted. Separate sender, chat and contact fields remain local. The synthetic health check bypasses the model.
+
+The model supplies a category and severity only. Local code formats the original text, enforces VIP minimum priority and restricts delivery to the linked owner. Invalid responses, provider errors and model requests exceeding the 9.5 second timeout use the existing local rules. Look for **FreeModel**, **FreeModel + VIP** or **Local fallback** in Activity. Model decisions can vary. The workflow does not schedule reminders.
+
+For first installation or key rotation, set `FREEMODEL_API_KEY` in the installing process before running the installer, then clear it. Reinstalling without the variable assumes the credential already exists. The installer binds the HTTP Header Auth credential **WAAP FreeModel** by ID. You can also rotate it in n8n Credentials using header name `Authorization` and value `Bearer <new key>`. Never put the key in workflow JSON.
+
 ## Startup
 
 On this configured PC, after a restart run these commands from the repo root with Docker Desktop open.

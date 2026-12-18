@@ -11,8 +11,14 @@ const name='WAAP local portal';
 const w=require('./.local/waap-import.json').find(w=>w.id==='WaapPortalFlow01');
 w.nodes[0].credentials={httpHeaderAuth:{id,name}};
 w.nodes[0].webhookId=w.nodes[0].id;
+const modelAuth={id:'WaapFreeModel001',name:'WAAP FreeModel'};
+w.nodes.find(n=>n.name==='Classify with FreeModel').credentials={httpHeaderAuth:modelAuth};
+const creds=[{id,name,type:'httpHeaderAuth',data:{name:'x-waaa-secret',value:secret}}];
+if(process.env.FREEMODEL_API_KEY){
+  creds.push({...modelAuth,type:'httpHeaderAuth',data:{name:'Authorization',value:'Bearer '+process.env.FREEMODEL_API_KEY.trim()}});
+}
 fs.writeFileSync('.local/portal-flow.json',JSON.stringify([w]));
-process.stdout.write(JSON.stringify([{id,name,type:'httpHeaderAuth',data:{name:'x-waaa-secret',value:secret}}]));
+process.stdout.write(JSON.stringify(creds));
 '@ | node | docker compose exec -T n8n sh -c 'set -eu; umask 077; file=$(mktemp); trap "unlink $file" EXIT; cat > "$file"; n8n import:credentials --input="$file"'
 if ($LASTEXITCODE) { throw 'Credential import failed' }
 docker compose cp .local/portal-flow.json n8n:/tmp/waap-portal.json

@@ -30,7 +30,7 @@ function render() {
     add(line,'strong',row.chat+' · '+row.sender);
     add(line,'small',row.category+' / '+(row.severity || 'unknown'),row.severity);
     add(box,'p',row.alert || row.text);
-    add(box,'small',(row.demo?'TEST':'LIVE')+' · '+new Date(row.time).toLocaleTimeString()+' · '+row.status);
+    add(box,'small',[row.demo?'TEST':'LIVE',new Date(row.time).toLocaleTimeString(),row.classifier,row.status].filter(Boolean).join(' · '));
   }
 }
 function pill(selector, label, ok) {
