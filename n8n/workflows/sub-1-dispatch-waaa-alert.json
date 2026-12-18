@@ -1,0 +1,328 @@
+{
+  "id": "5jWco1zVyfHaET4d",
+  "name": "Dispatch WAAA alert",
+  "description": "Formats canonical (WAAA) notifications and delivers sequentially across Telegram, Email, and optional Bridge self-chat with automatic failover.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "84347fd6-78ac-4be5-95fe-50462c714a55",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        80
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "severity",
+              "type": "string"
+            },
+            {
+              "name": "category",
+              "type": "string"
+            },
+            {
+              "name": "chatName",
+              "type": "string"
+            },
+            {
+              "name": "senderName",
+              "type": "string"
+            },
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "messageBody",
+              "type": "string"
+            },
+            {
+              "name": "eventTimeISO",
+              "type": "string"
+            },
+            {
+              "name": "feedbackToken",
+              "type": "string"
+            },
+            {
+              "name": "channels_object",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a618c2e2-ff30-4735-bda2-2c17e0f0abe4",
+      "name": "Format WAAA Alert Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        80
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "waaa-formatted-text",
+              "name": "formattedText",
+              "type": "string",
+              "value": "={{ (() => {\n  const input = $('When Executed by Another Workflow').first().json;\n  const tagMap = {\n    vip_contact: 'VIP',\n    keyword: 'KEYWORD',\n    event_1h: 'CRITICAL <1H',\n    deleted_after_read: 'DELETED AFTER READ',\n    admin_deleted: 'ADMIN DELETED YOUR MESSAGE',\n    skill_digest: 'SKILL UPDATE',\n  };\n  const baseTag = tagMap[input.category] || 'ALERT';\n  const prefixTag = input.severity === 'critical' && !baseTag.includes('CRITICAL') ? 'CRITICAL ' + baseTag : baseTag;\n  const chat = input.chatName || 'WhatsApp';\n  const sender = input.senderName || 'Unknown';\n  const body = input.messageBody || input.title || '';\n  return '(WAAA) [' + prefixTag + '] ' + chat + ' — ' + sender + ': ' + body;\n})() }}"
+            },
+            {
+              "id": "waaa-telegram-html",
+              "name": "telegramHtml",
+              "type": "string",
+              "value": "={{ (() => {\n  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n  const input = $('When Executed by Another Workflow').first().json;\n  const tagMap = {\n    vip_contact: 'VIP',\n    keyword: 'KEYWORD',\n    event_1h: 'CRITICAL <1H',\n    deleted_after_read: 'DELETED AFTER READ',\n    admin_deleted: 'ADMIN DELETED YOUR MESSAGE',\n    skill_digest: 'SKILL UPDATE',\n  };\n  const baseTag = tagMap[input.category] || 'ALERT';\n  const prefixTag = input.severity === 'critical' && !baseTag.includes('CRITICAL') ? 'CRITICAL ' + baseTag : baseTag;\n  return '<b>(WAAA) [' + esc(prefixTag) + ']</b>\\n'\n    + '<b>Chat:</b> ' + esc(input.chatName || 'WhatsApp') + '\\n'\n    + '<b>Sender:</b> ' + esc(input.senderName || 'Unknown') + '\\n'\n    + '<b>Message:</b> ' + esc(input.messageBody || input.title || '');\n})() }}"
+            },
+            {
+              "id": "waaa-email-subject",
+              "name": "emailSubject",
+              "type": "string",
+              "value": "={{ '(WAAA) ' + ($('When Executed by Another Workflow').first().json.severity === 'critical' ? '[CRITICAL] ' : '') + ($('When Executed by Another Workflow').first().json.title || $('When Executed by Another Workflow').first().json.chatName || 'Alert') }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1765e9f5-e123-45d5-8c08-9a629c5e9fe6",
+      "name": "Send Telegram Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        80
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ (typeof $vars !== 'undefined' && $vars.WAAA_OWNER_TG_ID) ? $vars.WAAA_OWNER_TG_ID : '' }}",
+        "text": "={{ $('Format WAAA Alert Payload').first().json.telegramHtml }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "fada35c6-fdb6-4124-8aeb-3e8fbe9b1feb",
+      "name": "Send Email Alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        80
+      ],
+      "parameters": {
+        "resource": "email",
+        "operation": "send",
+        "fromEmail": "={{ (typeof $vars !== 'undefined' && $vars.WAAA_OWNER_EMAIL) ? $vars.WAAA_OWNER_EMAIL : 'waaa@localhost' }}",
+        "toEmail": "={{ (typeof $vars !== 'undefined' && $vars.WAAA_OWNER_EMAIL) ? $vars.WAAA_OWNER_EMAIL : 'waaa@localhost' }}",
+        "subject": "={{ $('Format WAAA Alert Payload').first().json.emailSubject }}",
+        "emailFormat": "text",
+        "text": "={{ $('Format WAAA Alert Payload').first().json.formattedText }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "2f3b61c1-4845-4f39-ba74-d39b63168b5c",
+      "name": "If Bridge Self-Chat Enabled",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "bridge-url-check",
+              "leftValue": "={{ Boolean((typeof $vars !== 'undefined' && $vars.WAAA_BRIDGE_URL) && $('When Executed by Another Workflow').first().json.channels_object?.whatsappSelf !== false) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ed101b10-3b58-4d75-bbbe-2ba416c2b947",
+      "name": "Send Bridge Self-Chat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ((typeof $vars !== 'undefined' && $vars.WAAA_BRIDGE_URL) ? $vars.WAAA_BRIDGE_URL.replace(/\\/$/, '') : 'http://127.0.0.1:3000') + '/send' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpTemplatedCustomAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ target: 'self', text: $('Format WAAA Alert Payload').first().json.formattedText }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "16889f3e-80d3-4735-a118-9bfad980f556",
+      "name": "Summarize Delivery Channels",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        80
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Aggregate per-channel delivery outcomes across sequential failover branches\nconst input = $('When Executed by Another Workflow').first().json;\nconst formattedText = $('Format WAAA Alert Payload').first().json.formattedText;\nconst bridgeEnabled = Boolean((typeof $vars !== 'undefined' && $vars.WAAA_BRIDGE_URL) && input.channels_object?.whatsappSelf !== false);\nconst deliveredChannels = [];\nconst failedChannels = [];\n\nfunction checkChannel(nodeName, channelName) {\n  try {\n    const items = $(nodeName).all();\n    if (!items || items.length === 0) return;\n    const payload = items[0].json || {};\n    if (payload.error || payload.ok === false) {\n      failedChannels.push({\n        channel: channelName,\n        code: payload.error?.httpCode || payload.statusCode || 502,\n        reason: payload.error?.message || payload.reason || 'delivery_failed',\n      });\n    } else {\n      deliveredChannels.push(channelName);\n    }\n  } catch (err) {\n    // Channel branch did not run\n  }\n}\n\ncheckChannel('Send Telegram Alert', 'telegram');\ncheckChannel('Send Email Alert', 'email');\nif (bridgeEnabled) {\n  checkChannel('Send Bridge Self-Chat', 'whatsapp_self');\n}\n\nreturn [{\n  json: {\n    ok: deliveredChannels.length > 0,\n    formattedText,\n    deliveredChannels,\n    failedChannels,\n  },\n}];"
+      },
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Format WAAA Alert Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format WAAA Alert Payload": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Email Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Email Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email Alert": {
+      "main": [
+        [
+          {
+            "node": "If Bridge Self-Chat Enabled",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If Bridge Self-Chat Enabled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Bridge Self-Chat Enabled": {
+      "main": [
+        [
+          {
+            "node": "Send Bridge Self-Chat",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarize Delivery Channels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Bridge Self-Chat": {
+      "main": [
+        [
+          {
+            "node": "Summarize Delivery Channels",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarize Delivery Channels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "availableInMCP": false,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  }
+}

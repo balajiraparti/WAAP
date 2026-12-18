@@ -1,0 +1,1 @@
+FROM docker.n8n.io/n8nio/n8n@sha256:e58f2e66fe8f22ddc13445a3eb7bdbb9417e68fb24565fd680b1db87767ede04

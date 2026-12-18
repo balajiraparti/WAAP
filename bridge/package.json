@@ -1,0 +1,16 @@
+{
+  "name": "waap-bridge",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.16.0" },
+  "scripts": {
+    "register": "node src/cli.mjs register",
+    "test-self": "node src/cli.mjs test-self",
+    "status": "node src/cli.mjs status",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.2.4",
+    "qrcode": "1.5.4"
+  }
+}

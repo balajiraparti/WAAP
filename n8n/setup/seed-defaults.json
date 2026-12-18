@@ -1,0 +1,1559 @@
+{
+  "id": "WaapLocalSeed001",
+  "name": "WAAP local setup - seed defaults only",
+  "description": null,
+  "active": false,
+  "nodes": [
+    {
+      "id": "e90c081a-0684-4c9e-b357-6474d3745ad4",
+      "name": "Start",
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "a054bd09-b2d5-445e-8d0c-0d37fa30611f",
+      "name": "WAAA Episodic Feedback",
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "WAAA Episodic Feedback",
+        "columns": {
+          "column": [
+            {
+              "name": "feedbackId",
+              "type": "string"
+            },
+            {
+              "name": "sourceChannel",
+              "type": "string"
+            },
+            {
+              "name": "relatedEventId",
+              "type": "string"
+            },
+            {
+              "name": "feedbackType",
+              "type": "string"
+            },
+            {
+              "name": "evidenceKey",
+              "type": "string"
+            },
+            {
+              "name": "targetPattern",
+              "type": "string"
+            },
+            {
+              "name": "summaryText",
+              "type": "string"
+            },
+            {
+              "name": "expiresAt",
+              "type": "date"
+            },
+            {
+              "name": "processedInReflection",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "id": "5ab9ef48-62bb-4c32-9971-cc1ca3d9171a",
+      "name": "WAAA Events",
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "WAAA Events",
+        "columns": {
+          "column": [
+            {
+              "name": "eventId",
+              "type": "string"
+            },
+            {
+              "name": "messageId",
+              "type": "string"
+            },
+            {
+              "name": "title",
+              "type": "string"
+            },
+            {
+              "name": "eventType",
+              "type": "string"
+            },
+            {
+              "name": "eventTimeISO",
+              "type": "date"
+            },
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "chatName",
+              "type": "string"
+            },
+            {
+              "name": "senderName",
+              "type": "string"
+            },
+            {
+              "name": "withinOneHour",
+              "type": "boolean"
+            },
+            {
+              "name": "oneHourAlertSent",
+              "type": "boolean"
+            },
+            {
+              "name": "callTriggered",
+              "type": "boolean"
+            },
+            {
+              "name": "acknowledged",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "id": "cfd706e8-73e2-436c-b68f-7c67b54bfd4b",
+      "name": "WAAA Message Cache",
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "WAAA Message Cache",
+        "columns": {
+          "column": [
+            {
+              "name": "messageId",
+              "type": "string"
+            },
+            {
+              "name": "chatId",
+              "type": "string"
+            },
+            {
+              "name": "chatName",
+              "type": "string"
+            },
+            {
+              "name": "isGroup",
+              "type": "boolean"
+            },
+            {
+              "name": "isMuted",
+              "type": "boolean"
+            },
+            {
+              "name": "isArchived",
+              "type": "boolean"
+            },
+            {
+              "name": "senderId",
+              "type": "string"
+            },
+            {
+              "name": "senderAlt",
+              "type": "string"
+            },
+            {
+              "name": "senderName",
+              "type": "string"
+            },
+            {
+              "name": "isFromMe",
+              "type": "boolean"
+            },
+            {
+              "name": "body",
+              "type": "string"
+            },
+            {
+              "name": "mediaType",
+              "type": "string"
+            },
+            {
+              "name": "seenByUser",
+              "type": "boolean"
+            },
+            {
+              "name": "isDeleted",
+              "type": "boolean"
+            },
+            {
+              "name": "deletedBy",
+              "type": "string"
+            },
+            {
+              "name": "deletedByAdmin",
+              "type": "boolean"
+            },
+            {
+              "name": "alertDispatched",
+              "type": "boolean"
+            },
+            {
+              "name": "messageTimestamp",
+              "type": "date"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "id": "b806f187-4762-439f-8468-a5c09bb440cd",
+      "name": "WAAA Pattern Suggestions",
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "WAAA Pattern Suggestions",
+        "columns": {
+          "column": [
+            {
+              "name": "suggestionId",
+              "type": "string"
+            },
+            {
+              "name": "suggestionType",
+              "type": "string"
+            },
+            {
+              "name": "candidateValue",
+              "type": "string"
+            },
+            {
+              "name": "reason",
+              "type": "string"
+            },
+            {
+              "name": "evidenceCount",
+              "type": "number"
+            },
+            {
+              "name": "status",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "id": "a2980437-b1b6-43d8-8e70-67f5e154a96b",
+      "name": "WAAA Rules",
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "WAAA Rules",
+        "columns": {
+          "column": [
+            {
+              "name": "ruleKey",
+              "type": "string"
+            },
+            {
+              "name": "ruleType",
+              "type": "string"
+            },
+            {
+              "name": "pattern",
+              "type": "string"
+            },
+            {
+              "name": "altPattern",
+              "type": "string"
+            },
+            {
+              "name": "chatScope",
+              "type": "string"
+            },
+            {
+              "name": "priority",
+              "type": "string"
+            },
+            {
+              "name": "enabled",
+              "type": "boolean"
+            },
+            {
+              "name": "source",
+              "type": "string"
+            },
+            {
+              "name": "matchCount",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "id": "15cd8295-ae5c-4bc1-b86c-189811eeaa02",
+      "name": "WAAA Rules 1",
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('WAAA Rules').first().json.id }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "ruleKey",
+              "condition": "eq",
+              "keyValue": "contact:12025550101"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ruleKey": "contact:12025550101",
+            "ruleType": "contact",
+            "pattern": "12025550101",
+            "altPattern": "Prof. Sharma",
+            "chatScope": "muted_or_archived",
+            "priority": "critical",
+            "enabled": true,
+            "source": "manual",
+            "matchCount": 0
+          },
+          "schema": [
+            {
+              "id": "ruleKey",
+              "displayName": "ruleKey",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "ruleType",
+              "displayName": "ruleType",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "pattern",
+              "displayName": "pattern",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "altPattern",
+              "displayName": "altPattern",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "chatScope",
+              "displayName": "chatScope",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "enabled",
+              "displayName": "enabled",
+              "type": "boolean",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "matchCount",
+              "displayName": "matchCount",
+              "type": "number",
+              "display": true,
+              "required": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "id": "82448be8-1c57-4305-b826-2c4a37ad08c0",
+      "name": "WAAA Rules 2",
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('WAAA Rules').first().json.id }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "ruleKey",
+              "condition": "eq",
+              "keyValue": "contact:12025550102"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ruleKey": "contact:12025550102",
+            "ruleType": "contact",
+            "pattern": "12025550102",
+            "altPattern": "Dr. Mehta",
+            "chatScope": "muted_or_archived",
+            "priority": "normal",
+            "enabled": true,
+            "source": "manual",
+            "matchCount": 0
+          },
+          "schema": [
+            {
+              "id": "ruleKey",
+              "displayName": "ruleKey",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "ruleType",
+              "displayName": "ruleType",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "pattern",
+              "displayName": "pattern",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "altPattern",
+              "displayName": "altPattern",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "chatScope",
+              "displayName": "chatScope",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "enabled",
+              "displayName": "enabled",
+              "type": "boolean",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "matchCount",
+              "displayName": "matchCount",
+              "type": "number",
+              "display": true,
+              "required": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "id": "60ed7f73-37fe-4c25-80d4-46dd5405991f",
+      "name": "WAAA Rules 3",
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('WAAA Rules').first().json.id }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "ruleKey",
+              "condition": "eq",
+              "keyValue": "keyword:deadline"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ruleKey": "keyword:deadline",
+            "ruleType": "keyword",
+            "pattern": "deadline",
+            "altPattern": "",
+            "chatScope": "all",
+            "priority": "normal",
+            "enabled": true,
+            "source": "manual",
+            "matchCount": 0
+          },
+          "schema": [
+            {
+              "id": "ruleKey",
+              "displayName": "ruleKey",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "ruleType",
+              "displayName": "ruleType",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "pattern",
+              "displayName": "pattern",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "altPattern",
+              "displayName": "altPattern",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "chatScope",
+              "displayName": "chatScope",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "enabled",
+              "displayName": "enabled",
+              "type": "boolean",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "matchCount",
+              "displayName": "matchCount",
+              "type": "number",
+              "display": true,
+              "required": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        0
+      ]
+    },
+    {
+      "id": "c9ae5539-cc89-4214-b221-a71f502867f5",
+      "name": "WAAA Rules 4",
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('WAAA Rules').first().json.id }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "ruleKey",
+              "condition": "eq",
+              "keyValue": "keyword:interview"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ruleKey": "keyword:interview",
+            "ruleType": "keyword",
+            "pattern": "interview",
+            "altPattern": "",
+            "chatScope": "all",
+            "priority": "critical",
+            "enabled": true,
+            "source": "manual",
+            "matchCount": 0
+          },
+          "schema": [
+            {
+              "id": "ruleKey",
+              "displayName": "ruleKey",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "ruleType",
+              "displayName": "ruleType",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "pattern",
+              "displayName": "pattern",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "altPattern",
+              "displayName": "altPattern",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "chatScope",
+              "displayName": "chatScope",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "enabled",
+              "displayName": "enabled",
+              "type": "boolean",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "matchCount",
+              "displayName": "matchCount",
+              "type": "number",
+              "display": true,
+              "required": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        0
+      ]
+    },
+    {
+      "id": "2e6fb03c-199d-4b9d-b42a-af124e5ba80f",
+      "name": "WAAA Rules 5",
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('WAAA Rules').first().json.id }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "ruleKey",
+              "condition": "eq",
+              "keyValue": "keyword:cancelled"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ruleKey": "keyword:cancelled",
+            "ruleType": "keyword",
+            "pattern": "cancelled",
+            "altPattern": "",
+            "chatScope": "all",
+            "priority": "critical",
+            "enabled": true,
+            "source": "manual",
+            "matchCount": 0
+          },
+          "schema": [
+            {
+              "id": "ruleKey",
+              "displayName": "ruleKey",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "ruleType",
+              "displayName": "ruleType",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "pattern",
+              "displayName": "pattern",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "altPattern",
+              "displayName": "altPattern",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "chatScope",
+              "displayName": "chatScope",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "enabled",
+              "displayName": "enabled",
+              "type": "boolean",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "matchCount",
+              "displayName": "matchCount",
+              "type": "number",
+              "display": true,
+              "required": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2200,
+        0
+      ]
+    },
+    {
+      "id": "601d8ae9-d190-424e-9942-131bbe012237",
+      "name": "WAAA Skill Revisions",
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "WAAA Skill Revisions",
+        "columns": {
+          "column": [
+            {
+              "name": "revisionId",
+              "type": "string"
+            },
+            {
+              "name": "skillKey",
+              "type": "string"
+            },
+            {
+              "name": "mutationOp",
+              "type": "string"
+            },
+            {
+              "name": "baseVersion",
+              "type": "number"
+            },
+            {
+              "name": "proposedDiff",
+              "type": "string"
+            },
+            {
+              "name": "nextContent",
+              "type": "string"
+            },
+            {
+              "name": "previousContent",
+              "type": "string"
+            },
+            {
+              "name": "reason",
+              "type": "string"
+            },
+            {
+              "name": "confidence",
+              "type": "number"
+            },
+            {
+              "name": "actionToken",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2420,
+        0
+      ]
+    },
+    {
+      "id": "67b0a2bb-f10f-450b-9ea3-b89a292adc90",
+      "name": "WAAA Skill Store",
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "WAAA Skill Store",
+        "columns": {
+          "column": [
+            {
+              "name": "skillKey",
+              "type": "string"
+            },
+            {
+              "name": "markdownContent",
+              "type": "string"
+            },
+            {
+              "name": "version",
+              "type": "number"
+            },
+            {
+              "name": "lineCount",
+              "type": "number"
+            },
+            {
+              "name": "lastReflectedAt",
+              "type": "date"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2640,
+        0
+      ]
+    },
+    {
+      "id": "58a3fcb6-834d-4c90-9998-f9557330b75f",
+      "name": "WAAA Skill Store 1",
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('WAAA Skill Store').first().json.id }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "skillKey",
+              "condition": "eq",
+              "keyValue": "core"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "skillKey": "core",
+            "markdownContent": "---\nname: waaa-user-profile\ndescription: User alert preferences, VIP precedence, active schedule context, and predictive event heuristics for WAAA Pattern A+. Load on WF-1 message triage when contextual rules apply, and update only via WF-3 authenticated Skill Revisions.\nversion: 1\nupdatedAt: 2026-12-08T21:52:00+05:30\ntimezone: Asia/Kolkata\n---\n\n# WAAA User Profile Playbook\n\n## Rule Precedence\nApply in strict order: `critical_override` > `allow_rule` > `active_temp_context` > `mute_suppression`.\n\n## Active Context\n- Role: Final-year CS student & job seeker.\n- Quiet Hours: `23:30`–`07:00` IST (deliver `critical` `<1h` alerts immediately; suppress non-urgent digests).\n- Default Scope: Personal Inbox + Muted/Archived Groups for VIP contacts and urgent deadlines.\n\n## High-Priority Heuristics\n- Escalate placement coordinators, professors, and key managers even inside muted or archived groups (`UC-1`).\n- Escalate any schedule shift (*\"preponed\"*, *\"moved\"*, *\"link active\"*, *\"cancelled\"*) occurring within `60` minutes (`UC-3`).\n- Recover post-read deletions (`UC-4`) and group admin deletions of owner posts (`UC-5`) without throttling.\n\n## Pattern A+ Learning Guardrails\n- Accept passive owner signals (`passive_reply_fast` `<= 10m`, `passive_alert_ignored` `> 24h`, `passive_mute_changed`) only via authenticated internal telemetry.\n- Require `evidenceCount >= 3` strikes per `evidenceKey` before proposing a rule change in `WAAA Skill Revisions`.\n- Retain `previousContent` on every revision for 1-click `[Undo]`; decay unused auto-promoted rules after `14d` stale -> `30d` disabled.\n\n## Disclosed Reference Files\n- Contact weights & VIP overrides: load [references/contacts-profile.md](./references/contacts-profile.md) during `UC-1` sender evaluation.\n- Ignored spam/promo patterns: load [references/false-positives.md](./references/false-positives.md) before alerting on keyword matches.\n- Multi-message event predictors: load [references/prediction-patterns.md](./references/prediction-patterns.md) when predicting follow-up deadlines.",
+            "version": 1,
+            "lineCount": 31,
+            "lastReflectedAt": "2026-12-08T16:22:00.000Z"
+          },
+          "schema": [
+            {
+              "id": "skillKey",
+              "displayName": "skillKey",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "markdownContent",
+              "displayName": "markdownContent",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "version",
+              "displayName": "version",
+              "type": "number",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "lineCount",
+              "displayName": "lineCount",
+              "type": "number",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "lastReflectedAt",
+              "displayName": "lastReflectedAt",
+              "type": "date",
+              "display": true,
+              "required": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2860,
+        0
+      ]
+    },
+    {
+      "id": "0d95c26e-1008-48cd-9cd9-53d324249432",
+      "name": "WAAA Skill Store 2",
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('WAAA Skill Store').first().json.id }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "skillKey",
+              "condition": "eq",
+              "keyValue": "contacts-profile"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "skillKey": "contacts-profile",
+            "markdownContent": "# Contacts Profile & VIP Overrides\n\n| Identifier / Pattern | Display Name | Scope | Priority | Notes |\n|---|---|---|---|---|\n| `12025550101` (`@s.whatsapp.net` / `@lid`) | `Prof. Sharma` | `muted_or_archived` | `critical` | Placement & course coordinator |\n| `12025550102` (`@s.whatsapp.net`) | `Dr. Mehta` | `muted_or_archived` | `normal` | Thesis advisor |",
+            "version": 1,
+            "lineCount": 6,
+            "lastReflectedAt": "2026-12-08T16:22:00.000Z"
+          },
+          "schema": [
+            {
+              "id": "skillKey",
+              "displayName": "skillKey",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "markdownContent",
+              "displayName": "markdownContent",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "version",
+              "displayName": "version",
+              "type": "number",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "lineCount",
+              "displayName": "lineCount",
+              "type": "number",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "lastReflectedAt",
+              "displayName": "lastReflectedAt",
+              "type": "date",
+              "display": true,
+              "required": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3080,
+        0
+      ]
+    },
+    {
+      "id": "e4be7b19-c4e2-4b40-bf5c-0408e35f38b8",
+      "name": "WAAA Skill Store 3",
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('WAAA Skill Store').first().json.id }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "skillKey",
+              "condition": "eq",
+              "keyValue": "false-positives"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "skillKey": "false-positives",
+            "markdownContent": "# False-Positive Suppression Patterns\n\n- `cultural fest` — suppress `urgent` / `deadline` alerts in hostel/club social groups unless from a VIP contact.\n- `referral code` / `coupon deadline` — suppress promotional spam matches.\n- `sweetmeat` / `meetup promo` — excluded by `\\bkeyword\\b` word-boundary check (`EC-13`).",
+            "version": 1,
+            "lineCount": 5,
+            "lastReflectedAt": "2026-12-08T16:22:00.000Z"
+          },
+          "schema": [
+            {
+              "id": "skillKey",
+              "displayName": "skillKey",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "markdownContent",
+              "displayName": "markdownContent",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "version",
+              "displayName": "version",
+              "type": "number",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "lineCount",
+              "displayName": "lineCount",
+              "type": "number",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "lastReflectedAt",
+              "displayName": "lastReflectedAt",
+              "type": "date",
+              "display": true,
+              "required": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3300,
+        0
+      ]
+    },
+    {
+      "id": "cb696e10-7448-4d89-adb0-1c9d35a85794",
+      "name": "WAAA Skill Store 4",
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('WAAA Skill Store').first().json.id }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "skillKey",
+              "condition": "eq",
+              "keyValue": "prediction-patterns"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "skillKey": "prediction-patterns",
+            "markdownContent": "# Predictive Event Patterns (`WF-3`)\n\n1. **Placement Shortlist -> Interview Link:** When `\"Placement\"` or a coordinator posts `\"shortlist\"`, prioritize subsequent links in the same group for the next `4` hours.\n2. **Meeting Reschedule Cue:** When a sender posts `\"moving call\"` or `\"preponing by\"`, trigger immediate `<1h` delta recalculation against `WAAA Events`.",
+            "version": 1,
+            "lineCount": 5,
+            "lastReflectedAt": "2026-12-08T16:22:00.000Z"
+          },
+          "schema": [
+            {
+              "id": "skillKey",
+              "displayName": "skillKey",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "markdownContent",
+              "displayName": "markdownContent",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "version",
+              "displayName": "version",
+              "type": "number",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "lineCount",
+              "displayName": "lineCount",
+              "type": "number",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "lastReflectedAt",
+              "displayName": "lastReflectedAt",
+              "type": "date",
+              "display": true,
+              "required": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3520,
+        0
+      ]
+    },
+    {
+      "id": "4b0e51ee-f1b6-47f5-9a22-9dc17fee7983",
+      "name": "Table IDs",
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ee592b32-7339-463b-9362-f181300b4865",
+              "name": "Ox7UPYBfTF4zx8ig",
+              "type": "string",
+              "value": "={{ $('WAAA Episodic Feedback').first().json.id }}"
+            },
+            {
+              "id": "9cc419cb-4458-4aa8-8dd3-755b44524c58",
+              "name": "ixxBtDKRnBgtxYPV",
+              "type": "string",
+              "value": "={{ $('WAAA Events').first().json.id }}"
+            },
+            {
+              "id": "c93e65e6-cd78-4435-a546-3b97f6bae8d3",
+              "name": "quq2HTk84iioz9JJ",
+              "type": "string",
+              "value": "={{ $('WAAA Message Cache').first().json.id }}"
+            },
+            {
+              "id": "184e4185-87a6-49ff-9a1d-97688b8278c9",
+              "name": "uTjy6Ll0oU1TRR13",
+              "type": "string",
+              "value": "={{ $('WAAA Pattern Suggestions').first().json.id }}"
+            },
+            {
+              "id": "a7202feb-f288-471c-b0a7-a920eea5020d",
+              "name": "uZl7KCKPV2jsTqNn",
+              "type": "string",
+              "value": "={{ $('WAAA Rules').first().json.id }}"
+            },
+            {
+              "id": "6f0a1905-4cd8-40c1-952c-d6f03ffa2b02",
+              "name": "VDM4OZksDHAjiBKM",
+              "type": "string",
+              "value": "={{ $('WAAA Skill Revisions').first().json.id }}"
+            },
+            {
+              "id": "f804f919-6d08-4313-8d3f-eeddf7c97c4f",
+              "name": "CGVFFEcjugGCwIx7",
+              "type": "string",
+              "value": "={{ $('WAAA Skill Store').first().json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3740,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "WAAA Episodic Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAAA Episodic Feedback": {
+      "main": [
+        [
+          {
+            "node": "WAAA Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAAA Events": {
+      "main": [
+        [
+          {
+            "node": "WAAA Message Cache",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAAA Message Cache": {
+      "main": [
+        [
+          {
+            "node": "WAAA Pattern Suggestions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAAA Pattern Suggestions": {
+      "main": [
+        [
+          {
+            "node": "WAAA Rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAAA Rules": {
+      "main": [
+        [
+          {
+            "node": "WAAA Rules 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAAA Rules 1": {
+      "main": [
+        [
+          {
+            "node": "WAAA Rules 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAAA Rules 2": {
+      "main": [
+        [
+          {
+            "node": "WAAA Rules 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAAA Rules 3": {
+      "main": [
+        [
+          {
+            "node": "WAAA Rules 4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAAA Rules 4": {
+      "main": [
+        [
+          {
+            "node": "WAAA Rules 5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAAA Rules 5": {
+      "main": [
+        [
+          {
+            "node": "WAAA Skill Revisions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAAA Skill Revisions": {
+      "main": [
+        [
+          {
+            "node": "WAAA Skill Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAAA Skill Store": {
+      "main": [
+        [
+          {
+            "node": "WAAA Skill Store 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAAA Skill Store 1": {
+      "main": [
+        [
+          {
+            "node": "WAAA Skill Store 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAAA Skill Store 2": {
+      "main": [
+        [
+          {
+            "node": "WAAA Skill Store 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAAA Skill Store 3": {
+      "main": [
+        [
+          {
+            "node": "WAAA Skill Store 4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAAA Skill Store 4": {
+      "main": [
+        [
+          {
+            "node": "Table IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none"
+  }
+}

@@ -1,0 +1,485 @@
+{
+  "tables": [
+    {
+      "id": "Ox7UPYBfTF4zx8ig",
+      "name": "WAAA Episodic Feedback",
+      "columns": [
+        {
+          "name": "evidenceKey",
+          "type": "string",
+          "index": 4
+        },
+        {
+          "name": "expiresAt",
+          "type": "date",
+          "index": 7
+        },
+        {
+          "name": "feedbackId",
+          "type": "string",
+          "index": 0
+        },
+        {
+          "name": "feedbackType",
+          "type": "string",
+          "index": 3
+        },
+        {
+          "name": "processedInReflection",
+          "type": "boolean",
+          "index": 8
+        },
+        {
+          "name": "relatedEventId",
+          "type": "string",
+          "index": 2
+        },
+        {
+          "name": "sourceChannel",
+          "type": "string",
+          "index": 1
+        },
+        {
+          "name": "summaryText",
+          "type": "string",
+          "index": 6
+        },
+        {
+          "name": "targetPattern",
+          "type": "string",
+          "index": 5
+        }
+      ]
+    },
+    {
+      "id": "ixxBtDKRnBgtxYPV",
+      "name": "WAAA Events",
+      "columns": [
+        {
+          "name": "acknowledged",
+          "type": "boolean",
+          "index": 11
+        },
+        {
+          "name": "callTriggered",
+          "type": "boolean",
+          "index": 10
+        },
+        {
+          "name": "chatName",
+          "type": "string",
+          "index": 6
+        },
+        {
+          "name": "eventId",
+          "type": "string",
+          "index": 0
+        },
+        {
+          "name": "eventTimeISO",
+          "type": "date",
+          "index": 4
+        },
+        {
+          "name": "eventType",
+          "type": "string",
+          "index": 3
+        },
+        {
+          "name": "messageId",
+          "type": "string",
+          "index": 1
+        },
+        {
+          "name": "oneHourAlertSent",
+          "type": "boolean",
+          "index": 9
+        },
+        {
+          "name": "senderName",
+          "type": "string",
+          "index": 7
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "index": 5
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "index": 2
+        },
+        {
+          "name": "withinOneHour",
+          "type": "boolean",
+          "index": 8
+        }
+      ]
+    },
+    {
+      "id": "quq2HTk84iioz9JJ",
+      "name": "WAAA Message Cache",
+      "columns": [
+        {
+          "name": "alertDispatched",
+          "type": "boolean",
+          "index": 16
+        },
+        {
+          "name": "body",
+          "type": "string",
+          "index": 10
+        },
+        {
+          "name": "chatId",
+          "type": "string",
+          "index": 1
+        },
+        {
+          "name": "chatName",
+          "type": "string",
+          "index": 2
+        },
+        {
+          "name": "deletedBy",
+          "type": "string",
+          "index": 14
+        },
+        {
+          "name": "deletedByAdmin",
+          "type": "boolean",
+          "index": 15
+        },
+        {
+          "name": "isArchived",
+          "type": "boolean",
+          "index": 5
+        },
+        {
+          "name": "isDeleted",
+          "type": "boolean",
+          "index": 13
+        },
+        {
+          "name": "isFromMe",
+          "type": "boolean",
+          "index": 9
+        },
+        {
+          "name": "isGroup",
+          "type": "boolean",
+          "index": 3
+        },
+        {
+          "name": "isMuted",
+          "type": "boolean",
+          "index": 4
+        },
+        {
+          "name": "mediaType",
+          "type": "string",
+          "index": 11
+        },
+        {
+          "name": "messageId",
+          "type": "string",
+          "index": 0
+        },
+        {
+          "name": "messageTimestamp",
+          "type": "date",
+          "index": 17
+        },
+        {
+          "name": "seenByUser",
+          "type": "boolean",
+          "index": 12
+        },
+        {
+          "name": "senderAlt",
+          "type": "string",
+          "index": 7
+        },
+        {
+          "name": "senderId",
+          "type": "string",
+          "index": 6
+        },
+        {
+          "name": "senderName",
+          "type": "string",
+          "index": 8
+        }
+      ]
+    },
+    {
+      "id": "uTjy6Ll0oU1TRR13",
+      "name": "WAAA Pattern Suggestions",
+      "columns": [
+        {
+          "name": "candidateValue",
+          "type": "string",
+          "index": 2
+        },
+        {
+          "name": "evidenceCount",
+          "type": "number",
+          "index": 4
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "index": 3
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "index": 5
+        },
+        {
+          "name": "suggestionId",
+          "type": "string",
+          "index": 0
+        },
+        {
+          "name": "suggestionType",
+          "type": "string",
+          "index": 1
+        }
+      ]
+    },
+    {
+      "id": "uZl7KCKPV2jsTqNn",
+      "name": "WAAA Rules",
+      "columns": [
+        {
+          "name": "altPattern",
+          "type": "string",
+          "index": 3
+        },
+        {
+          "name": "chatScope",
+          "type": "string",
+          "index": 4
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "index": 6
+        },
+        {
+          "name": "matchCount",
+          "type": "number",
+          "index": 8
+        },
+        {
+          "name": "pattern",
+          "type": "string",
+          "index": 2
+        },
+        {
+          "name": "priority",
+          "type": "string",
+          "index": 5
+        },
+        {
+          "name": "ruleKey",
+          "type": "string",
+          "index": 0
+        },
+        {
+          "name": "ruleType",
+          "type": "string",
+          "index": 1
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "index": 7
+        }
+      ]
+    },
+    {
+      "id": "VDM4OZksDHAjiBKM",
+      "name": "WAAA Skill Revisions",
+      "columns": [
+        {
+          "name": "actionToken",
+          "type": "string",
+          "index": 9
+        },
+        {
+          "name": "baseVersion",
+          "type": "number",
+          "index": 3
+        },
+        {
+          "name": "confidence",
+          "type": "number",
+          "index": 8
+        },
+        {
+          "name": "mutationOp",
+          "type": "string",
+          "index": 2
+        },
+        {
+          "name": "nextContent",
+          "type": "string",
+          "index": 5
+        },
+        {
+          "name": "previousContent",
+          "type": "string",
+          "index": 6
+        },
+        {
+          "name": "proposedDiff",
+          "type": "string",
+          "index": 4
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "index": 7
+        },
+        {
+          "name": "revisionId",
+          "type": "string",
+          "index": 0
+        },
+        {
+          "name": "skillKey",
+          "type": "string",
+          "index": 1
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "index": 10
+        }
+      ]
+    },
+    {
+      "id": "CGVFFEcjugGCwIx7",
+      "name": "WAAA Skill Store",
+      "columns": [
+        {
+          "name": "lastReflectedAt",
+          "type": "date",
+          "index": 4
+        },
+        {
+          "name": "lineCount",
+          "type": "number",
+          "index": 3
+        },
+        {
+          "name": "markdownContent",
+          "type": "string",
+          "index": 1
+        },
+        {
+          "name": "skillKey",
+          "type": "string",
+          "index": 0
+        },
+        {
+          "name": "version",
+          "type": "number",
+          "index": 2
+        }
+      ]
+    }
+  ],
+  "seedRows": {
+    "WAAA Rules": [
+      {
+        "ruleKey": "contact:12025550101",
+        "ruleType": "contact",
+        "pattern": "12025550101",
+        "altPattern": "Prof. Sharma",
+        "chatScope": "muted_or_archived",
+        "priority": "critical",
+        "enabled": true,
+        "source": "manual",
+        "matchCount": 0
+      },
+      {
+        "ruleKey": "contact:12025550102",
+        "ruleType": "contact",
+        "pattern": "12025550102",
+        "altPattern": "Dr. Mehta",
+        "chatScope": "muted_or_archived",
+        "priority": "normal",
+        "enabled": true,
+        "source": "manual",
+        "matchCount": 0
+      },
+      {
+        "ruleKey": "keyword:deadline",
+        "ruleType": "keyword",
+        "pattern": "deadline",
+        "altPattern": "",
+        "chatScope": "all",
+        "priority": "normal",
+        "enabled": true,
+        "source": "manual",
+        "matchCount": 0
+      },
+      {
+        "ruleKey": "keyword:interview",
+        "ruleType": "keyword",
+        "pattern": "interview",
+        "altPattern": "",
+        "chatScope": "all",
+        "priority": "critical",
+        "enabled": true,
+        "source": "manual",
+        "matchCount": 0
+      },
+      {
+        "ruleKey": "keyword:cancelled",
+        "ruleType": "keyword",
+        "pattern": "cancelled",
+        "altPattern": "",
+        "chatScope": "all",
+        "priority": "critical",
+        "enabled": true,
+        "source": "manual",
+        "matchCount": 0
+      }
+    ],
+    "WAAA Skill Store": [
+      {
+        "skillKey": "core",
+        "markdownContent": "---\nname: waaa-user-profile\ndescription: User alert preferences, VIP precedence, active schedule context, and predictive event heuristics for WAAA Pattern A+. Load on WF-1 message triage when contextual rules apply, and update only via WF-3 authenticated Skill Revisions.\nversion: 1\nupdatedAt: 2026-12-08T21:52:00+05:30\ntimezone: Asia/Kolkata\n---\n\n# WAAA User Profile Playbook\n\n## Rule Precedence\nApply in strict order: `critical_override` > `allow_rule` > `active_temp_context` > `mute_suppression`.\n\n## Active Context\n- Role: Final-year CS student & job seeker.\n- Quiet Hours: `23:30`–`07:00` IST (deliver `critical` `<1h` alerts immediately; suppress non-urgent digests).\n- Default Scope: Personal Inbox + Muted/Archived Groups for VIP contacts and urgent deadlines.\n\n## High-Priority Heuristics\n- Escalate placement coordinators, professors, and key managers even inside muted or archived groups (`UC-1`).\n- Escalate any schedule shift (*\"preponed\"*, *\"moved\"*, *\"link active\"*, *\"cancelled\"*) occurring within `60` minutes (`UC-3`).\n- Recover post-read deletions (`UC-4`) and group admin deletions of owner posts (`UC-5`) without throttling.\n\n## Pattern A+ Learning Guardrails\n- Accept passive owner signals (`passive_reply_fast` `<= 10m`, `passive_alert_ignored` `> 24h`, `passive_mute_changed`) only via authenticated internal telemetry.\n- Require `evidenceCount >= 3` strikes per `evidenceKey` before proposing a rule change in `WAAA Skill Revisions`.\n- Retain `previousContent` on every revision for 1-click `[Undo]`; decay unused auto-promoted rules after `14d` stale -> `30d` disabled.\n\n## Disclosed Reference Files\n- Contact weights & VIP overrides: load [references/contacts-profile.md](./references/contacts-profile.md) during `UC-1` sender evaluation.\n- Ignored spam/promo patterns: load [references/false-positives.md](./references/false-positives.md) before alerting on keyword matches.\n- Multi-message event predictors: load [references/prediction-patterns.md](./references/prediction-patterns.md) when predicting follow-up deadlines.",
+        "version": 1,
+        "lineCount": 31,
+        "lastReflectedAt": "2026-12-08T16:22:00.000Z"
+      },
+      {
+        "skillKey": "contacts-profile",
+        "markdownContent": "# Contacts Profile & VIP Overrides\n\n| Identifier / Pattern | Display Name | Scope | Priority | Notes |\n|---|---|---|---|---|\n| `12025550101` (`@s.whatsapp.net` / `@lid`) | `Prof. Sharma` | `muted_or_archived` | `critical` | Placement & course coordinator |\n| `12025550102` (`@s.whatsapp.net`) | `Dr. Mehta` | `muted_or_archived` | `normal` | Thesis advisor |",
+        "version": 1,
+        "lineCount": 6,
+        "lastReflectedAt": "2026-12-08T16:22:00.000Z"
+      },
+      {
+        "skillKey": "false-positives",
+        "markdownContent": "# False-Positive Suppression Patterns\n\n- `cultural fest` — suppress `urgent` / `deadline` alerts in hostel/club social groups unless from a VIP contact.\n- `referral code` / `coupon deadline` — suppress promotional spam matches.\n- `sweetmeat` / `meetup promo` — excluded by `\\bkeyword\\b` word-boundary check (`EC-13`).",
+        "version": 1,
+        "lineCount": 5,
+        "lastReflectedAt": "2026-12-08T16:22:00.000Z"
+      },
+      {
+        "skillKey": "prediction-patterns",
+        "markdownContent": "# Predictive Event Patterns (`WF-3`)\n\n1. **Placement Shortlist -> Interview Link:** When `\"Placement\"` or a coordinator posts `\"shortlist\"`, prioritize subsequent links in the same group for the next `4` hours.\n2. **Meeting Reschedule Cue:** When a sender posts `\"moving call\"` or `\"preponing by\"`, trigger immediate `<1h` delta recalculation against `WAAA Events`.",
+        "version": 1,
+        "lineCount": 5,
+        "lastReflectedAt": "2026-12-08T16:22:00.000Z"
+      }
+    ]
+  }
+}

@@ -1,0 +1,3 @@
+# OAuth via codex mcp login waap_n8n after enabling instance-level MCP.
+[mcp_servers.waap_n8n]
+url = "http://localhost:5678/mcp-server/http"

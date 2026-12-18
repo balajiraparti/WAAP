@@ -1,0 +1,64 @@
+{
+  "id": "lp72jnShCd2B8ug5",
+  "name": "Handle WAAA workflow errors",
+  "description": "Global error catcher for all WAAA production workflows. Sends formatted failure diagnostics with workflow and execution links via Telegram so silent failures never go unnoticed.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "71d1214b-4d02-451f-a011-db7dab2ab67f",
+      "name": "Catch Workflow Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "cf218431-5541-43ea-97b3-a94a0bc8c559",
+      "name": "Send Telegram Error Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ (typeof $vars !== 'undefined' && $vars.WAAA_OWNER_TG_ID) ? $vars.WAAA_OWNER_TG_ID : '' }}",
+        "text": "={{ (() => {\n  // Escape HTML entities so error messages containing < or > never break Telegram HTML mode\n  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n  const exec = $('Catch Workflow Error').item.json.execution || {};\n  const wf = $('Catch Workflow Error').item.json.workflow || {};\n  const err = exec.error || {};\n  const wfUrl = exec.url ? String(exec.url).split('/executions/')[0] : 'N/A';\n  const ts = err.timestamp ? DateTime.fromMillis(err.timestamp).setZone('Asia/Kolkata').toISO() : DateTime.now().setZone('Asia/Kolkata').toISO();\n  return '(WAAA) [SYSTEM ERROR]\\n'\n    + '<b>Workflow:</b> ' + esc(wf.name || 'Unknown') + ' (<code>' + esc(wf.id || '') + '</code>)\\n'\n    + '<b>Node:</b> <code>' + esc(exec.lastNodeExecuted || 'Unknown') + '</code>\\n'\n    + '<b>Error:</b> ' + esc(err.message || 'Unhandled workflow failure') + '\\n'\n    + '<b>Editor:</b> ' + esc(wfUrl) + '\\n'\n    + '<b>Execution:</b> ' + esc(exec.url || 'N/A') + '\\n'\n    + '<b>Time:</b> ' + esc(ts);\n})() }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Catch Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "availableInMCP": false,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  }
+}

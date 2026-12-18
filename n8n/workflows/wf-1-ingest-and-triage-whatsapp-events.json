@@ -1,0 +1,1138 @@
+{
+  "id": "EubJ6sLYq69PdhnU",
+  "name": "Ingest and triage WhatsApp events",
+  "description": "Ingests WhatsApp events via POST /waaa-ingest, validates schemas, deduplicates, evaluates UC-1 VIP & UC-2 keyword/edit/suppression rules, caches state, and dispatches (WAAA) alerts.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "e37207c8-e222-4d64-985d-731ce63f9707",
+      "name": "Receive WAAA Ingest Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        624
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "waaa-ingest",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "01a6d85b-c516-4002-a69c-6a1376f73082",
+      "name": "Validate Ingest Schema",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        272,
+        752
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "validation-result",
+              "name": "result",
+              "type": "object",
+              "value": "={{ (() => {\n  const body = $json.body || {};\n  const errors = [];\n  const REQUIRED_SCHEMA = {\n    type: \"object\",\n    properties: {\n      source: { type: \"string\", enum: [\"baileys_bridge\", \"simulator\", \"meta_cloud_api\", \"android_listener\"], description: \"Event producer source\" },\n      eventType: { type: \"string\", enum: [\"message\", \"edit\", \"read_receipt\", \"delete\"], description: \"Normalized WhatsApp lifecycle event\" },\n      messageId: { type: \"string\", minLength: 1, description: \"Unique upstream message ID\" },\n      chatId: { type: \"string\", minLength: 1, description: \"Normalized JID or chat ID\" },\n      timestamp: { type: \"string\", minLength: 1, description: \"ISO-8601 timestamp\" }\n    },\n    required: [\"source\", \"eventType\", \"messageId\", \"chatId\", \"timestamp\"]\n  };\n  const SOURCES = [\"baileys_bridge\", \"simulator\", \"meta_cloud_api\", \"android_listener\"];\n  const EVENTS = [\"message\", \"edit\", \"read_receipt\", \"delete\"];\n  if (!(\"source\" in body) || typeof body.source !== \"string\" || SOURCES.indexOf(body.source) === -1) {\n    errors.push({ p: \"source\", m: \"Must be one of: \" + SOURCES.join(\", \"), d: \"Event producer source\" });\n  }\n  if (!(\"eventType\" in body) || typeof body.eventType !== \"string\" || EVENTS.indexOf(body.eventType) === -1) {\n    errors.push({ p: \"eventType\", m: \"Must be one of: \" + EVENTS.join(\", \"), d: \"Normalized WhatsApp lifecycle event\" });\n  }\n  if (typeof body.messageId !== \"string\" || body.messageId.trim().length === 0) {\n    errors.push({ p: \"messageId\", m: \"Missing required non-empty string\", d: \"Unique upstream message ID\" });\n  }\n  if (typeof body.chatId !== \"string\" || body.chatId.trim().length === 0) {\n    errors.push({ p: \"chatId\", m: \"Missing required non-empty string\", d: \"Normalized JID or chat ID\" });\n  }\n  if (typeof body.timestamp !== \"string\" || body.timestamp.trim().length === 0) {\n    errors.push({ p: \"timestamp\", m: \"Missing required ISO-8601 timestamp\", d: \"ISO-8601 timestamp\" });\n  }\n  if (body.eventType === \"message\") {\n    if (typeof body.senderId !== \"string\" || body.senderId.trim().length === 0) {\n      errors.push({ p: \"senderId\", m: \"Required for message events\", d: \"Sender JID or LID\" });\n    }\n    if (typeof body.senderName !== \"string\" || body.senderName.trim().length === 0) {\n      errors.push({ p: \"senderName\", m: \"Required for message events\", d: \"Sender display name\" });\n    }\n    if (typeof body.isGroup !== \"boolean\") {\n      errors.push({ p: \"isGroup\", m: \"Expected boolean for message events\", d: \"Group chat flag\" });\n    }\n    if (typeof body.isFromMe !== \"boolean\") {\n      errors.push({ p: \"isFromMe\", m: \"Expected boolean for message events\", d: \"Self-sent flag\" });\n    }\n    const hasBody = typeof body.body === \"string\" && body.body.trim().length > 0;\n    const hasMedia = typeof body.mediaType === \"string\" && body.mediaType !== \"none\";\n    if (!hasBody && !hasMedia) {\n      errors.push({ p: \"body\", m: \"Provide message text body or non-none mediaType\", d: \"Message payload\" });\n    }\n  } else if (body.eventType === \"edit\") {\n    if (typeof body.originalMessageId !== \"string\" || !body.originalMessageId.trim()) {\n      errors.push({ p: \"originalMessageId\", m: \"Required for edit events\", d: \"Target message ID\" });\n    }\n    if (typeof body.body !== \"string\" || !body.body.trim()) {\n      errors.push({ p: \"body\", m: \"Required updated text body for edit events\", d: \"Edited message body\" });\n    }\n    if (typeof body.senderId !== \"string\" || !body.senderId.trim()) {\n      errors.push({ p: \"senderId\", m: \"Required for edit events\", d: \"Sender JID or LID\" });\n    }\n  } else if (body.eventType === \"delete\") {\n    if (typeof body.originalMessageId !== \"string\" || !body.originalMessageId.trim()) {\n      errors.push({ p: \"originalMessageId\", m: \"Required for delete events\", d: \"Target revoked message ID\" });\n    }\n    if (typeof body.deletedBy !== \"string\" || !body.deletedBy.trim()) {\n      errors.push({ p: \"deletedBy\", m: \"Required for delete events\", d: \"Revoking actor JID\" });\n    }\n  }\n  if (errors.length === 0) return { valid: true, validationError: null };\n  const details = {};\n  for (let i = 0; i < errors.length; i++) {\n    if (!(errors[i].p in details)) details[errors[i].p] = errors[i].m;\n  }\n  const summary = errors.map(function (e) { return \"• \" + e.p + \": \" + e.m; }).join(\"\\n\");\n  return { valid: false, validationError: \"Validation failed:\\n\" + summary, details: details, requiredSchema: REQUIRED_SCHEMA };\n})() }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3e4104ea-72ac-400e-b894-664392c3945d",
+      "name": "If Schema Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        496,
+        752
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 3,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "schema-valid-cond",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.result.valid }}",
+              "rightValue": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d4d4df08-980c-4904-9936-14cfcefcd489",
+      "name": "Route By Event Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        752,
+        480
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "evt-message",
+                    "leftValue": "={{ $(\"Receive WAAA Ingest Webhook\").first().json.body.eventType }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "message"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                }
+              },
+              "outputKey": "message",
+              "renameOutput": true
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "evt-edit",
+                    "leftValue": "={{ $(\"Receive WAAA Ingest Webhook\").first().json.body.eventType }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "edit"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                }
+              },
+              "outputKey": "edit",
+              "renameOutput": true
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "evt-read",
+                    "leftValue": "={{ $(\"Receive WAAA Ingest Webhook\").first().json.body.eventType }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "read_receipt"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                }
+              },
+              "outputKey": "read_receipt",
+              "renameOutput": true
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "evt-delete",
+                    "leftValue": "={{ $(\"Receive WAAA Ingest Webhook\").first().json.body.eventType }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "delete"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                }
+              },
+              "outputKey": "delete",
+              "renameOutput": true
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "unsupported"
+        }
+      }
+    },
+    {
+      "id": "3bf6db0d-705f-434d-8306-6b2bc8dbf42e",
+      "name": "Lookup Duplicate Cache",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        976,
+        288
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "quq2HTk84iioz9JJ"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "condition": "eq",
+              "keyName": "messageId",
+              "keyValue": "={{ $(\"Receive WAAA Ingest Webhook\").first().json.body.messageId }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      },
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "7c041964-8045-42f9-ba7d-6ea8a1674a1e",
+      "name": "If Already Cached",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1200,
+        224
+      ],
+      "parameters": {
+        "looseTypeValidation": true,
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 3,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "already-cached-cond",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.messageId || \"\" }}",
+              "rightValue": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fc61d99b-2420-419f-b6a0-21639f979064",
+      "name": "Respond 200 Deduplicated",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1424,
+        128
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ (() => { const b = $(\"Receive WAAA Ingest Webhook\").first().json.body; return { ok: true, deduplicated: true, messageId: b.messageId, eventType: b.eventType, triaged: { matchedRules: [], suppressedBySkill: false, isEvent: false, eventId: null, eventStatus: null, withinOneHour: false, severity: \"none\", alertDispatched: false, alertPrefix: null, channelsDelivered: [] } }; })() }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "fe120331-9152-4567-b5bd-406379a57e56",
+      "name": "Load Active Rules",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1424,
+        320
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "uZl7KCKPV2jsTqNn"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "enabled",
+              "condition": "isTrue"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "9dcda5e7-b41d-4312-968f-6d5edc58f909",
+      "name": "Load Skill Playbook",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1648,
+        288
+      ],
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "CGVFFEcjugGCwIx7"
+        },
+        "filters": {},
+        "matchType": "allConditions",
+        "operation": "get",
+        "resource": "row",
+        "returnAll": true
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "2bbaab14-518e-4d49-9c3a-42843f0092f1",
+      "name": "Evaluate UC-1 and UC-2 Triage",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        336
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Join webhook event + WAAA Rules + WAAA Skill Store + optional edit original row for UC-1 & UC-2 triage\nconst rawEvent = $('Receive WAAA Ingest Webhook').first().json.body;\nconst rules = $('Load Active Rules').all().map((item) => item.json).filter((r) => r && r.ruleKey && r.enabled === true);\nconst skillRows = $('Load Skill Playbook').all().map((item) => item.json).filter((s) => s && s.skillKey);\n\nlet origRow = null;\nif (rawEvent.eventType === 'edit') {\n  try {\n    const fetched = $('Lookup Original For Edit').first()?.json;\n    if (fetched && fetched.messageId) origRow = fetched;\n  } catch (err) {\n    origRow = null;\n  }\n}\n\n// Inherit cached chat/sender flags for minimal edit payloads (EC-10)\nconst event = {\n  ...rawEvent,\n  chatName: rawEvent.chatName || origRow?.chatName || 'Unknown Chat',\n  isGroup: typeof rawEvent.isGroup === 'boolean' ? rawEvent.isGroup : Boolean(origRow?.isGroup),\n  isMuted: typeof rawEvent.isMuted === 'boolean' ? rawEvent.isMuted : Boolean(origRow?.isMuted),\n  isArchived: typeof rawEvent.isArchived === 'boolean' ? rawEvent.isArchived : Boolean(origRow?.isArchived),\n  senderName: rawEvent.senderName || origRow?.senderName || 'Unknown Sender',\n  senderAlt: rawEvent.senderAlt || origRow?.senderAlt || '',\n  isFromMe: typeof rawEvent.isFromMe === 'boolean' ? rawEvent.isFromMe : Boolean(origRow?.isFromMe),\n  mediaType: rawEvent.mediaType || origRow?.mediaType || 'none',\n};\n\nconst coreRow = skillRows.find((s) => s.skillKey === 'core') || {};\nconst fpRow = skillRows.find((s) => s.skillKey === 'false-positives') || {};\nconst skillLoaded = String(coreRow.markdownContent || '').length > 0;\n\n// Extract bullet-line backtick patterns ONLY from the pattern clause before the em-dash description\nconst suppressionPhrases = [];\nfor (const line of String(fpRow.markdownContent || '').split(/\\r?\\n/)) {\n  const trimmed = line.trim();\n  if (!trimmed.startsWith('-')) continue;\n  const patternClause = trimmed.slice(1).split(/\\s+(?:[—–]|-{1,2})\\s+/)[0];\n  const backtickMatches = patternClause.match(/`([^`]+)`/g) || [];\n  for (const token of backtickMatches) {\n    const clean = token.slice(1, -1).trim().toLowerCase();\n    if (clean) {\n      suppressionPhrases.push(clean);\n    }\n  }\n}\n\nfunction normJid(value) {\n  return String(value || '')\n    .trim()\n    .toLowerCase()\n    .replace(/@(s\\.whatsapp\\.net|lid|g\\.us)$/i, '')\n    .replace(/:\\d+$/, '');\n}\n\nfunction escRegex(str) {\n  return String(str).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\n}\n\nconst senderIds = new Set(\n  [normJid(event.senderId), normJid(event.senderAlt)].filter(Boolean)\n);\nconst senderNameNorm = String(event.senderName || '').trim().toLowerCase();\nconst bodyText = String(event.body || '');\nconst bodyLower = bodyText.toLowerCase();\n\nconst contactMatches = [];\nconst keywordMatches = [];\nlet highestSeverity = 'none';\nlet negatedAllKeywords = false;\n\nfunction scopeMatches(rule) {\n  return (\n    rule.chatScope === 'all' ||\n    (rule.chatScope === 'muted_or_archived' && Boolean(event.isMuted || event.isArchived)) ||\n    (rule.chatScope === 'group' && Boolean(event.isGroup)) ||\n    (rule.chatScope === 'personal' && !event.isGroup)\n  );\n}\n\nfunction bumpSeverity(priority) {\n  if (priority === 'critical') {\n    highestSeverity = 'critical';\n  } else if (highestSeverity === 'none') {\n    highestSeverity = 'normal';\n  }\n}\n\nif (!event.isFromMe) {\n  // 1. Evaluate UC-1 Contact Rules\n  for (const rule of rules) {\n    if (rule.ruleType !== 'contact' || !scopeMatches(rule)) continue;\n    const pNorm = normJid(rule.pattern);\n    const altNorm = normJid(rule.altPattern);\n    const altNameNorm = String(rule.altPattern || '').trim().toLowerCase();\n    const matchesSender =\n      (pNorm && senderIds.has(pNorm)) ||\n      (altNorm && senderIds.has(altNorm)) ||\n      (altNameNorm && senderNameNorm && senderNameNorm.includes(altNameNorm));\n    if (matchesSender) {\n      contactMatches.push(rule);\n      bumpSeverity(rule.priority);\n    }\n  }\n\n  // 2. Evaluate UC-2 Keyword Rules (word-boundary regex + negation guard, EC-13)\n  let rawKeywordHits = 0;\n  let negatedHits = 0;\n  for (const rule of rules) {\n    if (rule.ruleType !== 'keyword' || !scopeMatches(rule)) continue;\n    const kw = String(rule.pattern || '').trim();\n    if (!kw) continue;\n    const kwRegex = new RegExp('(?:^|[^A-Za-z0-9_])' + escRegex(kw) + '(?:$|[^A-Za-z0-9_])', 'i');\n    if (!kwRegex.test(bodyText)) continue;\n    rawKeywordHits++;\n\n    const negPrefix = new RegExp(\n      '(?:^|[^A-Za-z0-9_])(?:no|not(?:\\\\s+(?:a|an|the))?|without|zero|never)\\\\s+(?:any\\\\s+|upcoming\\\\s+|new\\\\s+|urgent\\\\s+)?' + escRegex(kw) + '(?:$|[^A-Za-z0-9_])',\n      'i'\n    );\n    const negSuffix = new RegExp(\n      '(?:^|[^A-Za-z0-9_])' + escRegex(kw) + '\\\\s+(?:is\\\\s+)?(?:not\\\\s+happening|not\\\\s+applicable|false\\\\s+alarm)(?:$|[^A-Za-z0-9_])',\n      'i'\n    );\n    if (negPrefix.test(bodyText) || negSuffix.test(bodyText)) {\n      negatedHits++;\n      continue;\n    }\n\n    keywordMatches.push(rule);\n  }\n  if (rawKeywordHits > 0 && keywordMatches.length === 0 && negatedHits === rawKeywordHits) {\n    negatedAllKeywords = true;\n  }\n}\n\n// 3. Apply learned false-positives.md suppression ONLY when no VIP contact matched (EC-25 precedence)\nlet suppressedBySkill = false;\nif (contactMatches.length === 0 && keywordMatches.length > 0 && suppressionPhrases.length > 0) {\n  const matchedFP = suppressionPhrases.find((phrase) => bodyLower.includes(phrase));\n  if (matchedFP) {\n    suppressedBySkill = true;\n    keywordMatches.length = 0;\n  }\n}\nfor (const rule of keywordMatches) {\n  bumpSeverity(rule.priority);\n}\nif (contactMatches.length === 0 && keywordMatches.length === 0) {\n  highestSeverity = 'none';\n}\n\nconst matchedRules = [\n  ...contactMatches.map((r) => r.ruleKey),\n  ...keywordMatches.map((r) => r.ruleKey),\n];\n\nconst alertDispatched = matchedRules.length > 0;\nconst alertCategory = contactMatches.length > 0 ? 'vip_contact' : 'keyword';\nconst alertTitle = event.eventType === 'edit'\n  ? ('Edited Message Update in ' + event.chatName)\n  : (contactMatches.length > 0\n      ? ('VIP Update in ' + event.chatName)\n      : ('Keyword Alert in ' + event.chatName));\n\nconst bodySummary = (bodyText && bodyText.trim())\n  ? bodyText\n  : ('[Media: ' + (event.mediaType || 'attachment') + ']');\n\nconst cacheMessageId = event.eventType === 'edit'\n  ? (event.originalMessageId || event.messageId)\n  : event.messageId;\n\nreturn [{\n  json: {\n    event,\n    bodySummary,\n    skillLoaded,\n    cacheMessageId,\n    cacheAlertDispatched: Boolean(origRow?.alertDispatched || alertDispatched),\n    triaged: {\n      matchedRules,\n      suppressedBySkill,\n      negatedByRule: negatedAllKeywords,\n      isEvent: false,\n      eventId: null,\n      eventStatus: null,\n      withinOneHour: false,\n      severity: alertDispatched ? highestSeverity : 'none',\n      alertDispatched,\n      alertPrefix: alertDispatched ? '(WAAA)' : null,\n      alertCategory,\n      alertTitle,\n      channelsDelivered: [],\n    },\n  },\n}];"
+      },
+      "executeOnce": true,
+      "notes": "Why Code: Joins webhook, WAAA Rules, WAAA Skill Store, and edit cache for word-boundary regex and suppression matching",
+      "notesInFlow": true
+    },
+    {
+      "id": "d83de1c8-d0f7-4892-8af2-2ddb88baa411",
+      "name": "Upsert Message Cache",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2144,
+        336
+      ],
+      "parameters": {
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "messageId",
+              "id": "messageId",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "chatId",
+              "id": "chatId",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "chatName",
+              "id": "chatName",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "isGroup",
+              "id": "isGroup",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "isMuted",
+              "id": "isMuted",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "isArchived",
+              "id": "isArchived",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "senderId",
+              "id": "senderId",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "senderAlt",
+              "id": "senderAlt",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "senderName",
+              "id": "senderName",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "isFromMe",
+              "id": "isFromMe",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "body",
+              "id": "body",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "mediaType",
+              "id": "mediaType",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "seenByUser",
+              "id": "seenByUser",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "isDeleted",
+              "id": "isDeleted",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "deletedBy",
+              "id": "deletedBy",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "deletedByAdmin",
+              "id": "deletedByAdmin",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "alertDispatched",
+              "id": "alertDispatched",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "messageTimestamp",
+              "id": "messageTimestamp",
+              "required": false,
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "alertDispatched": "={{ Boolean($(\"Evaluate UC-1 and UC-2 Triage\").first().json.cacheAlertDispatched) }}",
+            "body": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.bodySummary }}",
+            "chatId": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.event.chatId }}",
+            "chatName": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.event.chatName || \"Unknown Chat\" }}",
+            "deletedBy": "",
+            "deletedByAdmin": false,
+            "isArchived": "={{ Boolean($(\"Evaluate UC-1 and UC-2 Triage\").first().json.event.isArchived) }}",
+            "isDeleted": false,
+            "isFromMe": "={{ Boolean($(\"Evaluate UC-1 and UC-2 Triage\").first().json.event.isFromMe) }}",
+            "isGroup": "={{ Boolean($(\"Evaluate UC-1 and UC-2 Triage\").first().json.event.isGroup) }}",
+            "isMuted": "={{ Boolean($(\"Evaluate UC-1 and UC-2 Triage\").first().json.event.isMuted) }}",
+            "mediaType": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.event.mediaType || \"none\" }}",
+            "messageId": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.cacheMessageId }}",
+            "messageTimestamp": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.event.timestamp }}",
+            "seenByUser": false,
+            "senderAlt": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.event.senderAlt || \"\" }}",
+            "senderId": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.event.senderId }}",
+            "senderName": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.event.senderName }}"
+          }
+        },
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "quq2HTk84iioz9JJ"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "condition": "eq",
+              "keyName": "messageId",
+              "keyValue": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.cacheMessageId }}"
+            }
+          ]
+        },
+        "matchType": "allConditions",
+        "operation": "upsert",
+        "resource": "row"
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "3a14d06b-dbf6-454a-9a78-eec14184feb6",
+      "name": "If Alert Needed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2400,
+        144
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 3,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "alert-needed-cond",
+              "leftValue": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.triaged.alertDispatched }}",
+              "operator": {
+                "operation": "true",
+                "singleValue": true,
+                "type": "boolean"
+              },
+              "rightValue": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "26968313-6432-4412-93fb-00285ba2f710",
+      "name": "Execute SUB-1",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2624,
+        48
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "5jWco1zVyfHaET4d",
+          "cachedResultName": "Dispatch WAAA alert"
+        },
+        "mode": "once",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "severity": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.triaged.severity }}",
+            "category": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.triaged.alertCategory }}",
+            "chatName": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.event.chatName || \"WhatsApp\" }}",
+            "senderName": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.event.senderName }}",
+            "title": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.triaged.alertTitle }}",
+            "messageBody": "={{ $(\"Evaluate UC-1 and UC-2 Triage\").first().json.bodySummary }}",
+            "eventTimeISO": "",
+            "feedbackToken": "",
+            "channels_object": "={{ ({ whatsappSelf: true, telegram: true, email: true, twilioCall: false }) }}"
+          },
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "severity",
+              "id": "severity",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "category",
+              "id": "category",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "chatName",
+              "id": "chatName",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "senderName",
+              "id": "senderName",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "title",
+              "id": "title",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "messageBody",
+              "id": "messageBody",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "eventTimeISO",
+              "id": "eventTimeISO",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "feedbackToken",
+              "id": "feedbackToken",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "channels_object",
+              "id": "channels_object",
+              "required": false,
+              "type": "object"
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "c0bf8e2b-81c8-437a-8bce-9b96aeccdc2b",
+      "name": "Respond 200 Alert Dispatched",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2848,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ (() => { const t = $(\"Evaluate UC-1 and UC-2 Triage\").first().json; const d = $(\"Execute SUB-1\").first()?.json || {}; return { ok: true, deduplicated: false, messageId: t.event.messageId, eventType: t.event.eventType, triaged: { matchedRules: t.triaged.matchedRules, suppressedBySkill: t.triaged.suppressedBySkill, isEvent: t.triaged.isEvent, eventId: t.triaged.eventId, eventStatus: t.triaged.eventStatus, withinOneHour: t.triaged.withinOneHour, severity: t.triaged.severity, alertDispatched: true, alertPrefix: \"(WAAA)\", channelsDelivered: d.deliveredChannels || [] } }; })() }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "17cd59fb-4d34-472b-b757-d0771be6317c",
+      "name": "Respond 200 No Alert",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2624,
+        240
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ (() => { const t = $(\"Evaluate UC-1 and UC-2 Triage\").first().json; return { ok: true, deduplicated: false, messageId: t.event.messageId, eventType: t.event.eventType, triaged: t.triaged }; })() }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "267039ae-d7db-4efc-9fa3-e381f1ba0734",
+      "name": "Respond 200 Event Queued",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        976,
+        480
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ (() => { const b = $(\"Receive WAAA Ingest Webhook\").first().json.body; return { ok: true, deduplicated: false, messageId: b.messageId, eventType: b.eventType, status: \"pending_next_feature_step\", triaged: { matchedRules: [], suppressedBySkill: false, isEvent: false, eventId: null, eventStatus: null, withinOneHour: false, severity: \"none\", alertDispatched: false, alertPrefix: null, channelsDelivered: [] } }; })() }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "8f4b27f0-c37f-4381-8970-145ba68ea175",
+      "name": "Respond 400 Validation Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        976,
+        720
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: \"validation_error\", message: $(\"Validate Ingest Schema\").first().json.result.validationError, details: $(\"Validate Ingest Schema\").first().json.result.details, request_schema: $(\"Validate Ingest Schema\").first().json.result.requiredSchema } }}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "ead62569-2f33-4813-9e52-24c1b14cd2a0",
+      "name": "Respond 5xx Internal Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2848,
+        560
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ (() => { const msg = String($json.error?.message || $json.message || \"\"); if (/503|unavailable/i.test(msg)) return { error: \"bridge_unavailable\", message: \"Bridge delivery unavailable; fallback channels notified if enabled\" }; if (/upstream|telegram|smtp/i.test(msg)) return { error: \"upstream_error\", message: \"Downstream notification provider error\" }; return { error: \"internal_error\", message: \"Workflow execution failed while processing ingest event\" }; })() }}",
+        "options": {
+          "responseCode": "={{ (() => { const msg = String($json.error?.message || $json.message || \"\"); if (/503|unavailable/i.test(msg)) return 503; if (/upstream|telegram|smtp/i.test(msg)) return 502; return 500; })() }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "35b66d60-a097-4556-a2e5-04dcac6f8aaf",
+      "name": "Lookup Original For Edit",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        976,
+        384
+      ],
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "quq2HTk84iioz9JJ"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "condition": "eq",
+              "keyName": "messageId",
+              "keyValue": "={{ $(\"Receive WAAA Ingest Webhook\").first().json.body.originalMessageId }}"
+            }
+          ]
+        },
+        "limit": 1,
+        "matchType": "allConditions",
+        "operation": "get",
+        "resource": "row",
+        "returnAll": false
+      },
+      "onError": "continueErrorOutput",
+      "alwaysOutputData": true
+    }
+  ],
+  "connections": {
+    "Validate Ingest Schema": {
+      "main": [
+        [
+          {
+            "node": "If Schema Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Schema Valid": {
+      "main": [
+        [
+          {
+            "node": "Route By Event Type",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route By Event Type": {
+      "main": [
+        [
+          {
+            "node": "Lookup Duplicate Cache",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lookup Original For Edit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 200 Event Queued",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 200 Event Queued",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Duplicate Cache": {
+      "main": [
+        [
+          {
+            "node": "If Already Cached",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 5xx Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Already Cached": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 Deduplicated",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Load Active Rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Active Rules": {
+      "main": [
+        [
+          {
+            "node": "Load Skill Playbook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 5xx Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Message Cache": {
+      "main": [
+        [
+          {
+            "node": "If Alert Needed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 5xx Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Alert Needed": {
+      "main": [
+        [
+          {
+            "node": "Execute SUB-1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 200 No Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute SUB-1": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 Alert Dispatched",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 5xx Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receive WAAA Ingest Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Ingest Schema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Original For Edit": {
+      "main": [
+        [
+          {
+            "node": "Load Active Rules",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 5xx Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Skill Playbook": {
+      "main": [
+        [
+          {
+            "node": "Evaluate UC-1 and UC-2 Triage",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 5xx Internal Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate UC-1 and UC-2 Triage": {
+      "main": [
+        [
+          {
+            "node": "Upsert Message Cache",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "availableInMCP": false,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  }
+}
