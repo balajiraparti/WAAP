@@ -217,3 +217,7 @@ Prepared Margin, Relay and Index in a private Stitch study and a separate offlin
 ## 2026-12-19 M25 Portal prototype
 
 Built and verified the desktop and mobile screens in private Stitch and saved an offline review copy. Tested navigation, filters, priority edits, learned preferences, simulated pairing, privacy stops and mobile detail navigation using fictional data. The prototype has no live services. Next review the combined direction before any integration.
+
+## 2026-12-19 M26 Logo exploration
+
+Documented three identity concepts with editable SVG marks and size studies. Verified SVG XML structure. Wordmarks use system font placeholders. Next compare symbol recognition and resolve portal and prefix naming before final artwork.
