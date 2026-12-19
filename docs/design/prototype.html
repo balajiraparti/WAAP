@@ -1,0 +1,106 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WAAP · Interactive prototype</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f9f8f4;color:#19263b;font:15px/1.5 'Segoe UI',sans-serif;--blue:#204cc6;--line:#dce0e4;--red:#a63326;--gray:#566377}header{border-bottom:1px solid var(--line);background:#fff}
+nav,main,footer{width:min(1180px,94%);margin:auto}nav,.bar,.tabs,.actions,.row,.flow,footer,.brand{display:flex;align-items:center;gap:16px}nav{height:72px;gap:32px}.brand{font:bold 21px Arial;letter-spacing:-1px;gap:8px;margin-right:20px}button,input,select,textarea{font:inherit;color:inherit}button{min-height:44px;background:none;border:0;padding:0;cursor:pointer;font-weight:500}button:hover{color:var(--blue)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #5076ed;outline-offset:2px}
+nav button,.tabs button{height:100%;border-bottom:2px solid transparent;font-size:14px}.on{color:var(--blue);border-bottom-color:currentColor}.push{margin-left:auto}small,footer,.quiet{color:var(--gray);font-size:13px}
+.status:before{content:'';display:inline-block;width:8px;height:8px;background:#18835e;border-radius:50%;margin-right:8px}.offline:before{background:#8790a1}
+h1,h2,h3,p{margin:0}h1,h2,h3{font:normal 40px/1.18 Georgia;letter-spacing:-1px}h2{font-size:30px}h3{font-size:22px;letter-spacing:-.4px}
+.bar,footer{justify-content:space-between}.title{margin:40px 0 28px}.primary,.btn{padding:0 18px;border-radius:6px;font-size:14px;border:1px solid var(--line);background:white}.primary{background:var(--blue);color:white;border-color:transparent}.primary:hover{background:#14379d;color:white}
+.grid{display:grid;grid-template-columns:56% 44%;border:1px solid var(--line);background:#fff;min-height:548px;border-radius:8px}
+.tabs{height:60px;padding:0 24px;gap:24px}.row{width:100%;border-top:1px solid var(--line);padding:20px 24px;text-align:left;position:relative;min-height:88px;font-weight:400}
+.row:hover{background:#f6f8ff}.row.sel{background:#eef3ff}.sel:after{content:'';position:absolute;right:-11px;border-left:11px solid var(--blue);border-block:12px solid transparent;z-index:2;animation:tab .16s ease-out}
+.critical:before{content:'';position:absolute;left:0;top:20%;height:60%;width:3px;background:var(--red)}
+time,.mono{font:13px Consolas,monospace;color:var(--gray)}.row time{width:52px}.row b{display:block;font:20px/1.25 Georgia;letter-spacing:-.3px;overflow-wrap:anywhere}.row small{display:block;margin-top:5px}.level{font-size:13px;font-weight:600;margin-left:auto}.red{color:var(--red)}.blue{color:var(--blue)}aside{border-left:1px solid var(--line);padding:32px;background:#fdfdfe;border-radius:0 8px 8px 0}
+aside h2{margin:16px 0 12px}.trace{border-block:1px solid var(--line);margin:28px 0 20px;padding:12px 0 24px}.flow{gap:0;align-items:start;padding-top:12px}.flow span{position:relative;flex:1;padding-top:20px;font-size:13px;color:var(--gray)}.flow span:last-child{flex:none}
+.flow span:before,.flow span:after{content:'';position:absolute;top:4px;left:0;height:1px;width:100%;background:var(--blue)}
+.flow span:last-child:before{display:none}.flow span:after{width:9px;height:9px;top:0;}.flow.block span:last-child:after{background:var(--red)}
+.flow{position:relative}.cursor{position:absolute;top:10px;width:13px;height:13px;background:var(--blue);border:2px solid white;pointer-events:none}@keyframes tab{from{opacity:0;transform:translateX(-8px)}}
+dl{display:grid;grid-template-columns:1fr 1.4fr;gap:14px;margin:20px 0 28px;font-size:14px}dt{color:var(--gray)}dd{text-align:right;margin:0;font-weight:500;overflow-wrap:anywhere}
+footer{padding:20px 0 32px}label{display:block;font-size:14px;font-weight:500;margin:16px 0}input,select,textarea{display:block;background:white;border:1px solid #bac2cf;width:100%;border-radius:5px;padding:11px;margin-top:6px;font-weight:400;min-height:44px}textarea{resize:vertical}.pad{padding:32px}.actions{flex-wrap:wrap;margin-top:20px}.notice{padding:10px 0;color:var(--blue)}.back{display:none}.demo{font:12px Consolas;color:var(--gray);border:1px dashed #989fa9;padding:4px 8px}
+.qr{width:180px;height:180px;margin:16px auto;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#e6ecfc 0 5px,transparent 5px 12px);outline:2px dashed var(--blue)}.qr b{background:white;padding:10px}
+@media(max-width:900px){nav{gap:16px}.grid{grid-template-columns:1fr}.grid.detail>section,.grid:not(.detail):not(.fixed)>aside{display:none}.back{display:block}.fixed .back{display:none}aside{border:0;border-top:1px solid var(--line)}.sel:after{display:none}nav small{display:none}.demo{margin-left:auto}}
+@media(max-width:620px){nav{height:auto;flex-wrap:wrap;gap:0 18px;padding-top:12px}nav .brand{width:70%;margin:0}.demo{order:-1;margin:0 12px 0 0}nav button{height:48px}.title{margin:24px 0 16px}h1{font-size:29px}.row{padding:16px 12px;gap:10px}.row b{font-size:17px}.row time{width:40px}.level{font-size:12px}.pad,aside{padding:20px}.tabs{padding:0 12px;gap:14px}.tabs button,.flow span{font-size:12px}footer{flex-wrap:wrap}.primary,.btn{padding:0 12px}.grid{min-height:0}.bar{gap:8px}}
+@media(prefers-reduced-motion:reduce){*,:before,:after{animation:none!important}}
+@media(max-width:620px){header{height:60px}nav{justify-content:space-between}nav .brand{width:auto}nav .demo{order:0}nav button{position:fixed;bottom:0;z-index:5;width:34%;background:white;border-top:1px solid var(--line);height:56px}nav button[data-go="0"]{left:0}nav button[data-go="1"]{left:33%}nav button[data-go="2"]{right:0}footer{padding-bottom:80px}.row{min-height:84px}.row b{font-size:18px}.grid{border-radius:4px}.tabs{height:52px}.title{margin:24px 0}.bar.title .btn{padding:0 8px;font-size:12px}.row time{flex-shrink:0}}
+</style>
+<header><nav><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32"><path fill="#204cc6" d="M1 3h21l9 9v17H1z"/><path fill="#aec5ff" d="M22 3v9h9"/><path stroke="white" stroke-width="2" d="M7 12h10M7 17h18M7 22h12"/></svg>WAAP</div><button data-go="0">Monitor</button><button data-go="1">Alert rules</button><button data-go="2">Connection</button><small class="push status"></small><span class="demo">Demo</span></nav></header>
+<main></main><footer><span>Fictional activity · No messages leave this prototype</span><button id="reset">Reset demo</button></footer>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+let page=0,filter=0,tab=0,chosen=0,pick=0,detail=false,connection=2,notice='',result;
+const events=[
+['09:42','Interview starts in 20 minutes','Muted group','Critical','Time check','Submitted to self',['Received','Checked','Urgent','Submitted']],
+['09:37','Application deadline tomorrow','Direct chat','Normal','Keyword · deadline','Submitted to self',['Received','Masked','Classified','Submitted']],
+['09:31','Meeting moved to Friday','Test preview','Normal','Keyword · meeting','Preview only',['Test','Masked','Classified','Preview']],
+['09:18','Sensitive content blocked','Direct chat','Blocked','Privacy check','No alert',['Received','Privacy block']],
+['09:04','No deadline this week','Group','Routine','Negated keyword','No alert',['Received','Suppressed']],
+['08:56','A read message was deleted','Archived group','Normal','Deletion','Send unconfirmed',['Received','Read check','Unconfirmed']]];
+const kinds=['Keywords','Contacts','Learned'], scopes=['All chats','Direct chats','Groups','Muted or archived'];
+const rules=[[['interview','Critical',0,'Active'],['deadline','Normal',0,'Active'],['meeting','Normal',0,'Active'],['cancelled','Critical',0,'Paused']],[['Sender 7A40','Critical',3,'Active'],['Sender 4F82','Normal',1,'Active']],[['Group code B14A','Normal',3,'Pending'],['Group code C840','Critical',3,'Active'],['Group code A491','Normal',3,'Dismissed']]];
+function btn(text,code,cls=''){if(!text)return '';return '<button class="'+cls+'" onclick="'+code+'">'+text+'</button>'}
+function go(i){page=i;detail=false;notice='';render()}
+function facts(obj){return '<dl>'+Object.entries(obj).map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'}
+function tabs(items,n,fn){return '<div class="tabs">'+items.map((x,i)=>btn(x,fn+'('+i+')',i===n?'on':'')).join('')+'</div>'}
+function wrap(list,inspector,fixed=false){return '<div class="grid '+(fixed?'fixed':detail?'detail':'')+'"><section>'+list+'</section><aside>'+btn('← Back','detail=false;render()','back')+inspector+'</aside></div>'}
+function selectEvent(i){chosen=i;detail=true;render()}
+function changeFilter(i){filter=i;chosen=visible().at(0);render()}
+function visible(){return events.map((e,i)=>i).filter(i=>filter===0||(filter===1?['Submitted to self','Send unconfirmed'].includes(events[i][5]):events[i][2]!=='Test preview'))}
+function inspect(e){
+if(!e)return '<h3>Select an event</h3>';
+const [time,title,source,level,why,out,steps]=e;
+return '<div class="bar"><small>'+source+' · '+time+'</small><b class="'+(level==='Critical'?'red':'blue')+'">'+level+'</b></div><h2>'+title+'</h2><p class="quiet">'+why+'</p><div class="trace"><div class="bar"><strong>Message path</strong>'+btn('↻ Replay','play()','blue')+'</div><div class="flow '+(level==='Blocked'?'block':'')+'">'+steps.map((s,i)=>'<span style="--k:'+i+'">'+s+'</span>').join('')+'</div></div>'+facts({'Sender':source==='Test preview'?'Demo':'Sender 7A40','Privacy':level==='Blocked'?'Blocked locally':steps.includes('Masked')?'Masked before GPT':'Local only','Decision':steps.includes('Classified')?'GPT-6 Luna':'Local rules','Outcome':out})+'<p class="quiet">'+(out==='Submitted to self'?'Submitted to Message Yourself. Phone delivery is unconfirmed.':out==='Send unconfirmed'?'No automatic retry to avoid a duplicate.':'Nothing sent to WhatsApp.')+'</p>'+ (page===0?btn('Review rules →','review()','blue'):'')}
+function play(){
+const f=$('.flow');if(!f||!f.offsetWidth||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+f.querySelector('.cursor')?.remove();
+const dot=document.createElement('i');dot.className='cursor';f.append(dot);
+const frames=[...f.querySelectorAll('span')].map(s=>({left:s.offsetLeft-2+'px'}));
+dot.animate(frames,{duration:120*(frames.length-1),easing:'linear'}).onfinish=()=>dot.remove()
+}
+function review(){tab=0;pick=Math.max(0,rules[0].findIndex(r=>events[chosen][1].toLowerCase().includes(r[0].toLowerCase())));go(1)}
+function monitor(){
+return wrap(tabs(['All','Alerts','Live only'],filter,'changeFilter').replace('</div>',btn('Clear','clearFeed()','push quiet')+'</div>')+visible().map(i=>{const [t,title,src,p]=events[i];return btn('<time>'+t+'</time><span><b>'+title+'</b><small>'+src+'</small></span><span class="level '+(p==='Critical'?'red':'quiet')+'">'+p+'</span>','selectEvent('+i+')','row '+(chosen===i?'sel ':'')+p.toLowerCase())}).join('')+(!visible().length?'<p class="pad">No events here. Run a test or reset the demo.</p>':''),inspect(events[chosen]))}
+function clearFeed(){events.length=0;chosen=-1;render()}
+function changeKind(i){tab=i;pick=0;detail=false;notice='';render()}
+function changeRule(i){pick=i;detail=true;notice='';render()}
+function options(list,value){return list.map(v=>'<option '+(v===value?'selected':'')+'>'+v+'</option>').join('')}
+function editor(){
+const rows=rules[tab],r=rows[pick],learn=tab===2;
+let panel='';
+if(!r&&learn)panel='<h3>No suggestions</h3><p>Three distinct quick replies can suggest a contact.</p>';
+else{
+const label=tab?'Sender code':'Keyword or phrase';
+panel='<small>'+(learn?'Learned preference':r?'Edit rule':'New rule')+'</small><h2>'+esc(r?.[0]||label)+'</h2>';
+if(learn)panel+='<p>Three quick replies to this sender in the same muted group.</p>';
+else panel+='<label>'+label+'<input id="term" maxlength="64" placeholder="'+(tab?'Fictional number or sender code':'e.g. lab review')+'" value="'+esc(r?.[0]||'')+'"></label>';
+if(tab===1&&!r)panel+='<label>Recent senders<select onchange="if(this.value)$(\'#term\').value=this.value"><option value="">Choose a sender</option><option>Sender 5D20</option><option>Sender D812</option></select></label>';
+panel+='<label>Minimum priority<select id="level">'+options(['Normal','Critical'],r?.[1]||'Normal')+'</select></label>'+(learn?'': '<label>Apply in<select id="scope">'+options(scopes,scopes[r?.[2]??(tab?3:0)])+'</select></label>')+'<p class="quiet">A higher priority can still apply. Privacy blocks always come first.</p><div class="actions">'+btn(learn?(r[3]==='Active'?'Save priority':r[3]==='Pending'?'Approve':'Restore'):r?'Save changes':'Add rule','save(0)','primary')+(r?btn(learn?(r[3]==='Dismissed'?'':r[3]==='Active'?'Undo':'Dismiss'):r[3]==='Paused'?'Enable':'Pause','save(1)')+btn(learn?'Forget':'Remove','save(2)','red'):'')+btn('Cancel','changeKind(tab)')+'</div><p class="notice" role="status">'+notice+'</p>'}
+return wrap(tabs(kinds,tab,'changeKind')+rows.map(([name,p,s,status],i)=>btn('<span><b>'+esc(name)+'</b><small>'+scopes[s]+' · '+status+'</small></span><span class="level">'+p+'</span>','changeRule('+i+')','row '+(i===pick?'sel':'') )).join('')+(rows.length?'':'<p class="pad">No entries yet.</p>'),panel)}
+function save(action){
+const rows=rules[tab],r=rows[pick],name=tab===2?r[0]:$('#term').value.trim();
+if(action===2){rows.splice(pick,1);pick=0;detail=false}
+else if(action===1)r[3]=tab===2?'Dismissed':r[3]==='Paused'?'Active':'Paused';
+else{
+if(!name||rows.some((v,i)=>i!==pick&&v[0].toLowerCase()===name.toLowerCase())){$('.notice').textContent='Enter a unique value.';return}
+let item=[name,$('#level').value,tab===2?3:$('#scope').selectedIndex,tab===2?'Active':r?.[3]||'Active'];
+if(r)rows[pick]=item;else{rows.unshift(item);pick=0}}
+notice='Demo updated';render()}
+function connect(n){connection=n;render()}
+function pairing(){return wrap('<div class="pad"><h2>'+['Monitoring paused','Link WhatsApp','WhatsApp connected'][connection]+'</h2><br><p>Matching alerts go only to Message Yourself.</p><br>'+(connection===1?'<div class="qr"><b>Demo only</b></div><p>In WhatsApp, open Linked devices and choose Link a device. This sample cannot pair a phone.</p>':'')+'<p class="quiet">Baileys is unofficial. Linking an account can lead to restrictions. Keep pairing codes private.</p><div class="actions">'+btn(['Connect WhatsApp','Simulate scan','Stop monitoring'][connection],'connect('+((connection+1)%3)+')','primary')+(connection===1?btn('Cancel','connect(0)'):'')+'</div></div>','<h3>Local services</h3>'+facts({'WhatsApp':['Offline','Pairing','Connected'][connection],'n8n':'Connected','PII detector':'Ready','Classifier':'GPT-6 Luna','Destination':'Message Yourself'})+'<p class="quiet">Simulated service states. No account access.</p>',true)}
+const prompts=['Interview starts in 20 minutes','Application deadline tomorrow','OTP 123456','No deadline this week'];
+function preset(i){$('#sample').value=prompts[i]}
+function testView(){return wrap('<div class="pad"><h3>Preview only</h3><label>Fictional message<textarea rows="4" maxlength="400" id="sample">'+esc(result?.input||prompts[0])+'</textarea></label>'+btn('Run preview','simulate()','primary')+'<p class="quiet notice">Local simulation. Use fictional text only.</p><div class="actions">'+['Urgent','Deadline','Blocked','Negation'].map((v,i)=>btn(v,'preset('+i+')','btn')).join('')+'</div></div>',result?inspect(result.event):'<h3>Waiting for a preview</h3><p class="quiet">Choose a sample and run the preview to trace its decision.</p>',true)}
+function simulate(){
+const input=$('#sample').value.trim();if(!input)return;
+const blocked=/otp|password|secret|verification code|\d{6}/i.test(input),urgent=/in (?:[1-9]|[1-5]\d|60) minutes?|right now/i.test(input);
+const match=rules[0].find(([word,,scope,s])=>s==='Active'&&scope!==1&&input.toLowerCase().includes(word.toLowerCase()));
+const skip=/\bno\b/i.test(input);
+const p=blocked?'Blocked':skip?'Routine':urgent?'Critical':match?.[1]||'Routine';
+const e=['Test',blocked?'Sensitive content blocked':skip?'Negated phrase':urgent?'Upcoming event':match?'Keyword match':'No match','Test preview',p,blocked?'Privacy check':skip?'Suppressed':urgent?'Time check':match?'Keyword rule':'Local demo','Preview only',blocked?['Test','Privacy block']:urgent||skip?['Test','Checked','Preview']:['Test','Masked','Classified','Preview']];
+events.unshift(e);result={input:blocked?'':input,event:e};chosen=0;filter=0;render()}
+function render(){
+document.querySelectorAll('[data-go]').forEach(b=>{b.className=+b.dataset.go===(page===3?0:page)?'on':'';b.onclick=()=>go(+b.dataset.go)});
+$('.status').textContent=['Monitoring paused','Pairing','WhatsApp connected'][connection];$('.status').classList.toggle('offline',connection!==2);
+$('main').innerHTML='<div class="bar title"><h1>'+['Today’s activity','Alert rules','Connection','Run test'][page]+'</h1>'+(page===0?btn('Run test','result=null;go(3)','primary'):page===1&&tab!==2?btn('+ Add rule','changeRule(-1)','primary'):btn('Back to monitor','go(0)','btn'))+'</div>'+[monitor,editor,pairing,testView][page]();play()}
+const initial=JSON.stringify([events,rules]);
+$('#reset').onclick=()=>{const [a,b]=JSON.parse(initial);events.splice(0,events.length,...a);rules.splice(0,rules.length,...b);connection=2;chosen=filter=tab=pick=0;result=null;go(0)};render();
+</script></html>

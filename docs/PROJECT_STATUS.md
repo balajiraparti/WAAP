@@ -213,3 +213,7 @@ Added persistent keyword and priority contact controls, chat scopes, severity fl
 ## 2026-12-19 M24 Portal design review
 
 Prepared Margin, Relay and Index in a private Stitch study and a separate offline design comparison. Confirmed three guide titles in Brave and exercised 15 fictional combinations in a script check. Browser controls did not permit opening the standalone local file for visual verification. No live UI or workflow changes. Next choose a direction for a full interface prototype.
+
+## 2026-12-19 M25 Portal prototype
+
+Built and verified the desktop and mobile screens in private Stitch and saved an offline review copy. Tested navigation, filters, priority edits, learned preferences, simulated pairing, privacy stops and mobile detail navigation using fictional data. The prototype has no live services. Next review the combined direction before any integration.

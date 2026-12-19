@@ -1,5 +1,13 @@
 # WAAP portal design review
 
+## Selected prototype
+
+Open the [private Stitch project](https://stitch.google.com/projects/10893367449017671325) and preview **01 Monitor** or **01 Monitor (Mobile)**. The [standalone copy](prototype.html) runs locally with fictional examples. Both sizes combine Index selection, Margin typography and the Relay animation.
+
+Select an event and replay its path. Compare a blocked message with an interview. Under Alert rules, change a keyword priority, add a sample sender and review learned suggestions. Use Connection to pause and simulate pairing. Reset demo restores all sample data. No real classifier, pairing, persistence or WhatsApp sending is involved.
+
+## Earlier directions
+
 Open [the comparison](compare.html) locally. Switch between directions, pick the same fictional event and replay the short motion. This is a design study. The monitor navigation and connection label inside each specimen are illustrative. No message is sent or stored.
 
 ## Current portal
@@ -15,7 +23,7 @@ Open [the comparison](compare.html) locally. Switch between directions, pick the
 
 Start with Margin for frequent checks. It gives the most space to what happened and when. Use Relay if troubleshooting the workflow is the primary task. Choose Index if changing rules while reading messages matters most.
 
-The next step is to pick one direction before building the actual monitor, pairing and rule screens. All examples below use fictional information.
+The combined prototype above is awaiting review before integration. All examples below use fictional information.
 
 # WAAP / Margin
 
