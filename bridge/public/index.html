@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WAAP · Message monitor</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
-<body><header><nav><b><i>↯</i> WAAP</b><span>Local workspace</span><a href="http://localhost:5678" target="_blank" rel="noopener">Open n8n ↗</a></nav></header>
-<main><div class="heading"><div><small>PERSONAL ALERTS</small><h1>Message monitor</h1></div><div class="pill" id="health">Checking n8n…</div></div>
+<body><header><nav><b><i>↯</i> WAAP</b><span>Local workspace</span><a href="#monitor">Monitor</a><a href="#rules">Alert rules</a><a href="http://localhost:5678" target="_blank" rel="noopener">Open n8n ↗</a></nav></header>
+<main><div id="monitor"><div class="heading"><div><small>PERSONAL ALERTS</small><h1>Message monitor</h1></div><div class="pill" id="health">Checking n8n…</div></div>
 <div class="layout"><aside><section><div class="bar"><h2>WhatsApp</h2><span id="status" class="pill">Offline</span></div>
 <div id="frame"><svg viewBox="0 0 100 100" width="114" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" aria-hidden="true">
 <path d="M9 29V13Q9 9 13 9H29M71 9H87Q91 9 91 13V29M91 71V87Q91 91 87 91H71M29 91H13Q9 91 9 87V71"/>
@@ -12,12 +12,37 @@
 <button id="link" disabled>Connect WhatsApp</button>
 <p class="note">Baileys is unofficial. Pairing can lead to account restrictions. Use a test number and keep the QR private.</p></section>
 <section><h2>Alert destination</h2><div class="dest"><i>↳</i><div><strong>Message Yourself</strong><p>Linked account only</p></div></div></section>
-<section><h2>Priority contacts</h2><p>Quote three different messages from one contact in a muted or archived group within ten minutes of each message. Match the contact code to Activity before approving.</p><div id="contacts"></div></section></aside>
+<section><h2>Alert rules</h2><p>Manage keywords, priority contacts and learned preferences.</p><a class="manage" href="#rules">Manage rules →</a></section></aside>
 <article><section><div class="bar"><h2>Test the workflow</h2><small>PREVIEW ONLY</small></div>
-<p>FreeModel classifies eligible text after local PII masking. Detection can miss details. Only live self-chat alerts include the original text. Use fictional details here. Only live alerts go to WhatsApp.</p>
+<p>FreeModel’s GPT-6 Luna classifies eligible text after local PII masking. Detection can miss details. Only live self-chat alerts include the original text. Use fictional details here. Only live alerts go to WhatsApp.</p>
 <form><input aria-label="Test message" placeholder="Type a test message…" maxlength="500" required><button>Run test →</button></form>
 <div class="chips"><button>Deadline tomorrow</button><button>Interview today</button><button>No deadline</button></div><p role="alert" id="error"></p></section>
 <section class="feed"><div class="bar"><h2>Activity <span id="count">0</span></h2><button id="clear">Clear</button></div>
 <div class="tabs"><button class="selected">All messages</button><button>Alerts</button><button>Live only</button></div>
 <div id="rows" aria-live="polite"></div></section></article></div>
+</div>
+<div id="settings" hidden>
+<div class="heading"><div><small>MESSAGE YOURSELF</small><h1>Alert rules</h1></div><a class="manage" href="#monitor">← Test on monitor</a></div>
+<div class="layout"><aside>
+<section class="menu" aria-label="Rule types">
+<a href="#rules">Keywords <span id="nk"></span></a>
+<a href="#contacts">Priority contacts <span id="nc"></span></a>
+<a href="#learned">Learned preferences <span id="nl"></span></a>
+</section>
+<section><small>HOW PRIORITY WORKS</small>
+<p><b class="normal">Normal</b> sets the usual alert priority. <b class="critical">Critical</b> gives it the highest priority.</p>
+<p>Rules set a minimum. GPT and urgent events can raise it. Pausing a rule leaves other matches and AI classification active.</p>
+<p class="note">Privacy blocks always come first. Manual rules apply to this portal across linked accounts.</p></section>
+</aside>
+<article>
+<section><h2 id="ruleTitle"></h2><p id="ruleHint"></p>
+<form id="create" autocomplete="off">
+<label id="recentLabel">Recent sender<select id="recent"></select></label>
+<label id="valueLabel"><span id="valueTitle"></span><input id="value" required maxlength="64"></label>
+<label>Minimum priority<select id="level"></select></label>
+<label>Apply in<select id="scope"></select></label>
+<button>Add rule</button></form>
+<p id="feedback" role="status"></p></section>
+<section><div class="bar"><h2 id="listTitle">Saved rules</h2><small id="total"></small></div><div id="ruleList"></div></section>
+</article></div></div>
 <footer>Local session · Last 50 events in memory · Text messages only</footer></main></body></html>

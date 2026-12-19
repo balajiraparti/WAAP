@@ -55,3 +55,14 @@ test('custom keyword still matches when the detector masks that exact phrase',()
   assert.equal(r.severity,'critical');
   assert.doesNotMatch(r.alert,/orchid/i);
 });
+
+test('portal rules override matching defaults and preserve privacy blocks',()=>{
+  const rule={pattern:'deadline',priority:'critical',chatScope:'group',enabled:true};
+  const opts={keywords:[rule],isGroup:true};
+  assert.equal(simulate('Deadline tomorrow',opts).severity,'critical');
+  assert.equal(simulate('Deadline tomorrow',{...opts,isGroup:false}).severity,'none');
+  rule.enabled=false;
+  assert.equal(simulate('Deadline tomorrow',opts).severity,'none');
+  assert.equal(simulate('hello',{contactLevel:'critical'}).severity,'critical');
+  assert.equal(simulate('OTP 123456',{contactLevel:'critical'}).alert,null);
+});

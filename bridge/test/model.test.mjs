@@ -16,6 +16,8 @@ test('FreeModel request forwards only text from the event', () => {
   const isolated = new Function('$',params('Isolate masked text').jsCode)(()=>({first:()=>({json:{body:event}})}))[0].json;
   assert.deepEqual(isolated,{text:event.modelText});
   const payload = JSON.parse(new Function('$json','return '+expr.slice(3,-2).trim())(isolated));
+  assert.equal(payload.model,'gpt-6-luna');
+  assert.ok(!('thinking' in payload));
   assert.deepEqual(payload.messages[1],{role:'user',content:event.modelText});
   assert.doesNotMatch(JSON.stringify(payload),/PRIVATE_/);
 });

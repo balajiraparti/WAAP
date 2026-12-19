@@ -1,6 +1,6 @@
 const el = selector => document.querySelector(selector);
 const buttons = [...document.querySelectorAll('.tabs button')];
-let contacts = [];
+
 let tab = 0, rows = [], connected = false, busy = false;
 async function request(path, body) {
   const response = await fetch('/'+path, { headers: {'X-WAAP':'portal'}, method:body===undefined?'GET':'POST', body });
@@ -41,17 +41,7 @@ function pill(selector, label, ok) {
 async function refresh() {
   try {
     const s = await request('state');
-    if(JSON.stringify(contacts)!==JSON.stringify(s.contacts)){
-      contacts=s.contacts;
-      const list=el('#contacts');
-      list.replaceChildren();
-      for(const {ref,state} of contacts){
-        add(list,'p','Contact '+ref.slice(0,8)+' · '+state);
-        const action=target=>run('priority/'+ref+'/'+target);
-        if(state==='pending') add(list,'button','Approve').onclick=()=>action('active');
-        add(list,'button',state==='active'?'Undo priority':'Dismiss').onclick=()=>action('dismissed');
-      }
-    }
+    syncRules(s);
     const online = s.connection==='Connected';
     connected = online || ['Scan QR','Connecting'].includes(s.connection);
     pill('#health','n8n · '+s.workflow+' / PII · '+s.detector,s.workflow==='Connected' && s.detector==='Ready');
@@ -90,6 +80,126 @@ el('#clear').onclick=()=>run('clear');
 el('form').onsubmit=e=>{e.preventDefault();if(el('input').value.trim())run('demo',el('input').value);el('input').value='';};
 document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{el('input').value=b.textContent;el('input').focus();});
 buttons.forEach((b,i)=>b.onclick=()=>{buttons[tab].classList.remove('selected');tab=i;b.classList.add('selected');render();});
+const scopes={all:'All chats',personal:'Direct chats',group:'Groups',muted_or_archived:'Muted or archived'};
+const levels={normal:'Normal',critical:'Critical'};
+let view, data={rules:[],contacts:[],recent:[]}, saving=false;
+function options(select,items,selected){
+  select.replaceChildren();
+  for(const [value,label] of Object.entries(items)) select.add(new Option(label,value,false,value===selected));
+  return select;
+}
+function route(){
+  const hash=location.hash;
+  view=({'#rules':'keyword','#contacts':'contact','#learned':'learned'})[hash];
+  el('#monitor').hidden=!!view;
+  el('#settings').hidden=!view;
+  for(const a of document.querySelectorAll('nav a,.menu a')){
+    a.classList.toggle('current',a.hash===(view?hash:'#monitor') || (view && a.closest('nav') && a.hash==='#rules'));
+  }
+  if(!view) return;
+  const contact=view==='contact', learned=view==='learned';
+  el('#ruleTitle').textContent=learned?'Learned preferences':contact?'Add a priority contact':'Add a keyword';
+  el('#ruleHint').textContent=learned?
+    'Three quick quoted replies to the same sender in a muted or archived group suggest a priority. Match the group code in Activity before approving. Forget clears the evidence so learning can restart.':
+    contact?'Choose a recent sender by their Activity code or enter a number with country code. Some WhatsApp accounts only provide a sender ID. Use recent senders in that case.':
+    'Enter a word or phrase. Matching ignores capitalization and runs locally before model classification.';
+  el('#create').hidden=learned;
+  el('#recentLabel').hidden=!contact;
+  el('#valueTitle').textContent=contact?'Phone with country code':'Keyword or phrase';
+  el('#value').placeholder=contact?'+1 202 555 0103':'e.g. project review';
+  el('#value').value='';
+  el('#recent').value='';
+  selectRecent();
+  options(el('#level'),levels,contact?'critical':'normal');
+  options(el('#scope'),scopes,contact?'muted_or_archived':'all');
+  el('#feedback').textContent='';
+  el('#listTitle').textContent=learned?'Contact suggestions':contact?'Priority contacts':'Keywords';
+  renderRules();
+}
+function selectRecent(){
+  const selected=view==='contact' && !!el('#recent').value;
+  el('#valueLabel').hidden=selected;
+  el('#value').disabled=selected;
+}
+function syncRules(s){
+  const next={rules:s.rules,contacts:s.contacts,recent:s.recent,online:s.connection==='Connected'};
+  const changed=JSON.stringify({...next,recent:null})!==JSON.stringify({...data,recent:null});
+  if(JSON.stringify(next.recent)!==JSON.stringify(data.recent)||!el('#recent').options.length){
+    options(el('#recent'),{'':'Enter phone number',...Object.fromEntries(next.recent)},el('#recent').value);
+    selectRecent();
+  }
+  data=next;
+  if(changed && view) renderRules();
+}
+async function save(item){
+  if(saving) return;
+  saving=true;
+  const status=el('#feedback');
+  status.textContent='Saving…';
+  status.className='';
+  try{
+    await request('rules',JSON.stringify(item));
+    if(item.action==='add'){
+      el('#value').value='';
+      el('#recent').value='';
+      selectRecent();
+    }
+    await refresh();
+    status.textContent='Saved locally. Applies to new messages.';
+  }catch{
+    status.className='critical';
+    status.textContent='Could not save. Check for duplicate rules, invalid input or a disconnected account.';
+    renderRules();
+  }finally{saving=false;}
+}
+function renderRules(){
+  const learned=view==='learned';
+  const items=learned?data.contacts:data.rules.filter(r=>r.kind===view);
+  el('#nk').textContent=data.rules.filter(r=>r.kind==='keyword').length;
+  el('#nc').textContent=data.rules.filter(r=>r.kind==='contact').length;
+  el('#nl').textContent=data.contacts.length;
+  el('#total').textContent=items.length+' TOTAL';
+  const list=el('#ruleList');
+  list.replaceChildren();
+  if(!items.length) add(list,'p',learned?(data.online?'No suggestions yet.':'Connect WhatsApp on the monitor to manage this account’s preferences.'):'No saved contacts yet.');
+  for(const r of items){
+    const row=add(list,'div','','rule');
+    const intro=add(row,'div','');
+    const name=learned?'Group code '+r.ref.slice(0,8):r.label;
+    add(intro,'strong',name);
+    const active=learned?r.state==='active':r.enabled;
+    add(intro,'small',learned?r.state:active?'Active':'Paused',active?'':'muted');
+    const level=options(add(row,'select',''),levels,r.priority);
+    level.setAttribute('aria-label','Priority for '+name);
+    const button=(title,fn)=>{
+      const b=add(row,'button',title,'secondary');
+      b.onclick=fn;
+    };
+    if(learned){
+      const act=action=>save({kind:view,ref:r.ref,priority:level.value,action});
+      if(active) level.onchange=()=>act('active');
+      if(!active) button(r.state==='dismissed'?'Restore':'Approve',()=>act('active'));
+      if(r.state!=='dismissed') button(active?'Undo':'Dismiss',()=>act('dismissed'));
+      button('Forget',()=>{if(confirm('Forget this preference and its evidence?'))act('forget');});
+    }else{
+      const scope=options(add(row,'select',''),scopes,r.chatScope);
+      scope.setAttribute('aria-label','Scope for '+name);
+      const update=enabled=>save({id:r.id,action:'update',priority:level.value,chatScope:scope.value,enabled});
+      level.onchange=scope.onchange=()=>update(active);
+      button(active?'Pause':'Enable',()=>update(!active));
+      if(!r.builtin) button('Remove',()=>{if(confirm('Remove this rule?'))save({action:'remove',id:r.id});});
+    }
+  }
+}
+el('#recent').onchange=selectRecent;
+el('#create').onsubmit=e=>{
+  e.preventDefault();
+  save({kind:view,action:'add',value:el('#recent').value||el('#value').value,
+    priority:el('#level').value,chatScope:el('#scope').value});
+};
+window.addEventListener('hashchange',route);
+route();
+
 render();
 refresh();
 setInterval(refresh,1800);

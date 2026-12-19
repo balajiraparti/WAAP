@@ -106,10 +106,13 @@ export function createPipeline(decide, publish, current, memory) {
       const ref=memory && event.isGroup && (event.isMuted||event.isArchived) && !protect(event.body).blocked
         ? memory.ref(chatId,event.senderId) : undefined;
       remember(key,{ref,time:Date.now()});
-      event.priority=!!ref && memory.active(ref);
+
       pending = pending.then(async () => {
         if (!current(socket)) return;
-        const row = { time: Date.now(), chat: event.isGroup?'Group':'Direct', sender: ref?'Contact '+ref.slice(0,8):'***',
+        event.priority=!!ref && memory.active(ref);
+        if(event.priority) event.contactLevel=memory.level?.(ref) || 'normal';
+        const code=memory?.code?.(event);
+        const row = { time: Date.now(), chat: event.isGroup?'Group':'Direct', sender: [code && 'Sender '+code,ref && 'Group code '+ref.slice(0,8)].filter(Boolean).join(' · ') || '***',
           text: protect(event.body).body.slice(0,300), demo: false };
         try {
           const result = await decide(event);

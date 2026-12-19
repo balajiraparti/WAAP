@@ -1,3 +1,4 @@
+import { openRules } from './rules.mjs';
 import { startDetector } from './detector.mjs';
 import { learning } from './learning.mjs';
 import { protect } from './privacy.mjs';
@@ -12,7 +13,8 @@ import { classify, createPipeline } from './pipeline.mjs';
 
 const { secret } = JSON.parse(readFileSync(new URL('../../.local/portal-auth.json', import.meta.url)));
 const detector=startDetector();
-const decide = event => classify(secret, event, detector);
+const rules=openRules(new URL('../../.local/rules.sqlite',import.meta.url),secret);
+const decide = event => classify(secret, rules.apply(event), detector);
 const host = '127.0.0.1:8787';
 const state = { connection: 'Offline', qr: '', workflow: 'Checking', rows: [] };
 let memory, socket, storage, generation = 0;
@@ -34,6 +36,7 @@ async function connect(epoch, restart = false) {
   socket = sock;
   const active = () => socket === sock && generation === epoch;
   const pipeline = createPipeline(decide, publish, () => active() && state.connection === 'Connected', {
+    code:rules.code, level:ref=>memory.level(ref),
     ref:(...args)=>memory.ref(...args), active:ref=>memory.active(ref), observe:(...args)=>memory.observe(...args)
   });
   sock.ev.on('creds.update', () => {
@@ -63,6 +66,7 @@ async function connect(epoch, restart = false) {
       if (connection === 'close') {
         state.qr = '';
         socket = undefined;
+        rules.clear();
         const code = lastDisconnect?.error?.output?.statusCode;
         if (!restart && code === DisconnectReason.restartRequired) await connect(epoch, true);
         else state.connection = code === DisconnectReason.loggedOut ? 'Logged out' : 'Disconnected';
@@ -79,6 +83,7 @@ function stop(label = 'Offline') {
   state.connection = label;
   state.qr = '';
   state.rows = [];
+  rules.clear();
   old?.end(undefined).catch(() => {});
 }
 
@@ -114,11 +119,21 @@ createServer(async (req,res) => {
       return res.end(readFileSync(new URL('../public/'+file,import.meta.url)));
     }
     if (req.headers['x-waap'] !== 'portal') return finish(403);
-    if (req.method === 'GET' && req.url === '/state') return finish(200,{...state,detector:detector.status,contacts:state.connection==='Connected'?memory.list():[]});
+    if (req.method === 'GET' && req.url === '/state') return finish(200,{...state,rules:rules.list(),recent:rules.recent(),detector:detector.status,contacts:state.connection==='Connected'?memory.list():[]});
     if (req.method !== 'POST' || req.headers.origin !== 'http://'+host) return finish(403);
-    const action=/^\/priority\/([a-f0-9]{64})\/(active|dismissed)$/.exec(req.url);
-    if (action) {
-      if(state.connection!=='Connected'||!memory.change(action[1],action[2])) return finish(409);
+    if (req.url === '/rules') {
+      let input='';
+      req.setEncoding('utf8');
+      for await(const chunk of req){
+        input+=chunk;
+        if(input.length>2048) return finish(413);
+      }
+      try {
+        const item=JSON.parse(input);
+        if(item.kind==='learned'){
+          if(state.connection!=='Connected'||!memory.change(item.ref,item.action,item.priority)) return finish(409);
+        } else rules.change(item);
+      } catch { return finish(400); }
     } else if (req.url === '/connect') {
       if (socket || state.connection === 'Connecting') return finish(409);
       const epoch = ++generation;

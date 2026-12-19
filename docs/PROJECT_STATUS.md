@@ -205,3 +205,7 @@ Added local read and group removal inference with duplicate suppression. Simulat
 ## 2026-12-19 M22 Local PII masking and self-chat restoration
 
 Installed the Guardrails PII GLiNER recognizer on the project drive and verified the pinned model checksum. Added a masked-only model input node, local action fallback and original text delivery at the self-chat sink. Tested custom and default keyword matching across scopes, simulated self-only restoration, synthetic detector spans and live portal previews. FreeModel recognized a masked document request and interview, relative urgency stayed local and an OTP was blocked. Raised provider timeout after observing 9.5 second timeouts. English detection can miss sensitive details and serial processing can delay alerts. Next verify self-chat with synthetic messages on a linked test phone and expand multilingual privacy evaluation.
+
+## 2026-12-19 M23 Portal rules and GPT classification
+
+Added persistent keyword and priority contact controls, chat scopes, severity floors and learned preference management. Switched the masked classifier to FreeModel gpt-6-luna while the newer free alias was listed under maintenance. Verified the live masked preview, SQLite migration, contact aliases, scopes and desktop and mobile portal checks with synthetic data. Manual rules are shared on this PC, learned settings require their linked account. No live phone messages were sent. Next verify sender selection and preference changes with a linked test account.

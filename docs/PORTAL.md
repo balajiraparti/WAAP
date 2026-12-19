@@ -47,9 +47,21 @@ $env:WAAP_INTEGRATION='1'
 node --test bridge/test/pipeline.test.mjs
 ```
 
-## Priority contacts
+## Alert rules
 
-Three distinct live quoted owner replies within ten minutes of each corresponding incoming text in the same muted or archived group suggest that sender. Compare the code in Activity with the suggestion. Approve once to apply the VIP floor in that group, or dismiss. Undo disables the priority and prevents repeated prompts. Evidence and decisions use keyed hashes scoped to the linked account in priorities.sqlite beside the local WhatsApp database. No names or message text are stored there. Changing the portal secret resets matching. Missing chat flags, missed sync events or reconnects can prevent evidence capture. No alert is automatically suppressed.
+Open [Alert rules](http://127.0.0.1:8787/#rules) to manage the portal. Changes save immediately for new messages. There is no need to restart n8n. The preview represents a muted group with a fictional sender. Use fictional text to test keyword changes.
+
+- **Keywords** starts with deadline and meeting at normal priority, interview and cancelled at critical. Add phrases of up to 64 characters. Change minimum priority or scope in the row. Pause any rule or remove a custom one. The portal overrides matching local n8n keyword patterns, including pauses. Other n8n rules remain independent. A pause removes the keyword priority floor. Other matches and AI decisions may still alert.
+- **Priority contacts** accepts a number including country code or one of the last 50 sender codes seen this session. Check the code in Activity. WhatsApp may supply only an opaque ID, in which case use the sender picker. The list clears when monitoring stops. New contacts start at critical in muted or archived chats.
+- **Learned preferences** requires the corresponding connected account. Approve at normal or critical, change active priority, dismiss, undo, restore or forget. Forget removes the evidence and lets this account learn the preference again.
+
+Manual settings persist across connections and accounts in the ignored .local/rules.sqlite file. It stores keyword text, keyed contact hashes and masked labels. Protect the machine and the portal secret. Changing that secret breaks saved contact matching. Each type supports up to 100 entries including paused rules. All chats, groups, direct chats and muted or archived chats are supported. If rules overlap, the highest priority wins. Privacy blocks and local suppression checks still apply.
+
+FreeModel uses the gateway route **gpt-6-luna** with the existing credential. Only masked message text goes into the classifier request alongside fixed instructions. The manual rule list and sender IDs stay local. Model availability varies. A failure falls back to local decisions.
+
+## Learned priority contacts
+
+Three distinct live quoted owner replies within ten minutes of each corresponding incoming text in the same muted or archived group suggest that sender. Compare the group code in Activity with the suggestion. Approve once to apply the VIP floor in that group, or dismiss. Undo disables the priority and prevents repeated prompts. Evidence and decisions use keyed hashes scoped to the linked account in priorities.sqlite beside the local WhatsApp database. No names or message text are stored there. Changing the portal secret resets matching. Missing chat flags, missed sync events or reconnects can prevent evidence capture. No alert is automatically suppressed.
 
 ## Deletion notices
 

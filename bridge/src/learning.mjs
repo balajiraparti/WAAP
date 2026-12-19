@@ -7,27 +7,34 @@ export function learning(path, secret, owner) {
   db.exec(`CREATE TABLE IF NOT EXISTS contacts (
     account TEXT, ref TEXT, evidence TEXT, state TEXT, PRIMARY KEY(account,ref)
   )`);
+  if(!db.prepare('PRAGMA table_info(contacts)').all().some(c=>c.name==='priority')){
+    db.exec("ALTER TABLE contacts ADD COLUMN priority TEXT DEFAULT 'normal'");
+  }
   const hash = (...parts) => createHmac('sha256',secret).update(JSON.stringify(parts)).digest('hex');
   const account = hash(owner);
   const lookup = ref => db.prepare('SELECT * FROM contacts WHERE account=? AND ref=?').get(account,ref);
   return {
     ref: (chat,sender) => hash(owner,chat,sender),
     active: ref => lookup(ref)?.state==='active',
+    level: ref => lookup(ref)?.priority,
     observe(ref,id) {
       const row=lookup(ref);
       if(row && row.state!=='collecting') return;
       const ids=new Set(JSON.parse(row?.evidence || '[]'));
       ids.add(hash(ref,id));
-      db.prepare('INSERT OR REPLACE INTO contacts VALUES (?,?,?,?)')
+      db.prepare('INSERT OR REPLACE INTO contacts(account,ref,evidence,state) VALUES (?,?,?,?)')
         .run(account,ref,JSON.stringify([...ids]),ids.size>=3?'pending':'collecting');
     },
     list() {
-      return db.prepare("SELECT ref,state FROM contacts WHERE account=? AND state IN ('pending','active')").all(account);
+      return db.prepare("SELECT ref,state,priority FROM contacts WHERE account=? AND state != 'collecting'").all(account);
     },
-    change(ref,state) {
+    change(ref,state,priority='normal') {
+      const current=lookup(ref);
+      if(!current || current.state==='collecting' || !['normal','critical'].includes(priority)) return false;
+      if(state==='forget') return !!db.prepare('DELETE FROM contacts WHERE account=? AND ref=?').run(account,ref).changes;
       if(!['active','dismissed'].includes(state)) return false;
-      return !!db.prepare('UPDATE contacts SET state=? WHERE account=? AND ref=? AND state=?')
-        .run(state,account,ref,state==='active'?'pending':lookup(ref)?.state==='active'?'active':'pending').changes;
+      return !!db.prepare('UPDATE contacts SET state=?,priority=? WHERE account=? AND ref=?')
+        .run(state,priority,account,ref).changes;
     },
     close:()=>db.close()
   };
