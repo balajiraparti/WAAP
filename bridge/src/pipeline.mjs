@@ -1,3 +1,4 @@
+import { WAMessageStubType, WAMessageStatus } from '@whiskeysockets/baileys';
 import { protect } from './privacy.mjs';
 import { createReader } from './incoming.mjs';
 import { selfJid } from './session.mjs';
@@ -34,6 +35,42 @@ export function createPipeline(decide, publish, current, memory) {
     seen.set(key,entry);
     if (seen.size>2000) seen.delete(seen.keys().next().value);
   }
+  async function deliver(row,result,socket) {
+    const delivery = { ...row, ...result, messageId:undefined, status: 'No alert' };
+    if (result.alert) {
+      delivery.status = 'Send unconfirmed';
+      try {
+        const ack = await socket.sendMessage(selfJid(socket.user.id), { text: result.alert });
+        if (ack?.key?.id) delivery.status = 'Submitted to self';
+      } catch { /* Never repeat an uncertain send. */ }
+    }
+    if (current(socket)) publish(delivery);
+  }
+  function chatChanges(changes) {
+    update(changes);
+    for(const {id,unreadCount} of changes) {
+      if(unreadCount!==0) continue;
+      for(const [key,entry] of seen) if(key.startsWith(id+'/')) entry.read=true;
+    }
+  }
+  function revisions(changes,socket) {
+    for(const {key,update} of changes) {
+      const entry=seen.get(key.remoteJid+'/'+key.id);
+      if(!entry || entry.revoked || !current(socket)) continue;
+      if(update.status===WAMessageStatus.READ && key.fromMe===false) entry.read=true;
+      if(update.messageStubType!==WAMessageStubType.REVOKE || update.message!==null) continue;
+      entry.revoked=true;
+      const group=key.remoteJid.endsWith('@g.us');
+      if(key.fromMe!==false || (entry.own ? !group || !key.participant : !entry.read)) continue;
+      const text=entry.own?'A group admin removed your message.':'A message marked read was deleted.';
+      pending=pending.then(()=>{
+        if(!current(socket)) return;
+        return deliver({chat:group?'Group':'Direct',sender:'***',text,demo:false,time:Date.now()},
+          {category:'Deletion',severity:'normal',classifier:'Local',alert:'(WAAA) [NORMAL · Deletion] '+text},socket);
+      });
+    }
+    return pending;
+  }
   function accept(batch, socket) {
     if (batch.type !== 'notify') return pending;
     for (const item of batch.messages) {
@@ -51,6 +88,7 @@ export function createPipeline(decide, publish, current, memory) {
       if (item.key.fromMe === true && item.key.id) {
         const quoted=item.message?.extendedTextMessage?.contextInfo?.stanzaId;
         const original=quoted && seen.get(chatId+'/'+quoted);
+        if (original) original.read=true;
         if (original?.ref && Date.now()-original.time<=600000 && current(socket)) {
           memory.observe(original.ref,quoted);
         }
@@ -70,15 +108,7 @@ export function createPipeline(decide, publish, current, memory) {
         try {
           const result = await decide(event);
           if (!current(socket)) return;
-          const delivery = { ...row, ...result, messageId:undefined, status: 'No alert' };
-          if (result.alert) {
-            delivery.status = 'Send unconfirmed';
-            try {
-              const ack = await socket.sendMessage(selfJid(socket.user.id), { text: result.alert });
-              if (ack?.key?.id) delivery.status = 'Submitted to self';
-            } catch { /* Never repeat an uncertain send. */ }
-          }
-          if (current(socket)) publish(delivery);
+          await deliver(row,result,socket);
         } catch {
           if (current(socket)) publish({ ...row, status: 'Workflow failed', category: 'Error' });
         }
@@ -86,5 +116,5 @@ export function createPipeline(decide, publish, current, memory) {
     }
     return pending;
   }
-  return { update, accept };
+  return { update, chatChanges, revisions, accept };
 }

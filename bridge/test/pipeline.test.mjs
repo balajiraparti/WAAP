@@ -80,3 +80,19 @@ test('three distinct owner quotes propose group priority, approval persists unti
   assert.equal(flags.at(-1),false);
   memory.close();
 });
+
+test('only read revokes and external deletion of own group posts notify once',async()=>{
+  const {pipe,socket,sends}=fixture(async()=>({alert:null}));
+  const a=incoming('private','a'), b=incoming('private','b'), c=incoming('private','c',true);
+  const direct=incoming('private','d');
+  direct.key.remoteJid='12025550103@s.whatsapp.net';
+  const revoke=item=>({key:{...item.key,fromMe:false},update:{message:null,messageStubType:1}});
+  await pipe.accept({type:'notify',messages:[a,b,c,direct]},socket);
+  await pipe.revisions([revoke(a)],socket);
+  assert.equal(sends.length,0);
+  pipe.chatChanges([{id:b.key.remoteJid,unreadCount:0}]);
+  await pipe.revisions([{key:direct.key,update:{status:4}},revoke(direct),revoke(b),revoke(b),revoke(c)],socket);
+  assert.equal(sends.length,3);
+  assert.ok(sends.every(s=>s.text.startsWith('(WAAA)')&&!s.text.includes('private')));
+  assert.match(sends[2].text,/admin/);
+});

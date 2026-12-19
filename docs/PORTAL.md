@@ -42,3 +42,7 @@ node --test bridge/test/pipeline.test.mjs
 ## Priority contacts
 
 Three distinct live quoted owner replies within ten minutes of each corresponding incoming text in the same muted or archived group suggest that sender. Compare the code in Activity with the suggestion. Approve once to apply the VIP floor in that group, or dismiss. Undo disables the priority and prevents repeated prompts. Evidence and decisions use keyed hashes scoped to the linked account in priorities.sqlite beside the local WhatsApp database. No names or message text are stored there. Changing the portal secret resets matching. Missing chat flags, missed sync events or reconnects can prevent evidence capture. No alert is automatically suppressed.
+
+## Deletion notices
+
+The bridge uses local Baileys updates without forwarding deletion data to FreeModel. A read status, live chat unread count clearing or owner quote counts as marked read, including manual mark-as-read. A revoke by another participant for a cached owner group post is inferred to be admin removal. The original content is never included in a deletion notice. Only live records in the last 2,000 keys of this connection qualify. Missing sync events and stale chat counts can cause missed or inaccurate alerts.

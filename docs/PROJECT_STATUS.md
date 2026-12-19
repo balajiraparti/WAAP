@@ -197,3 +197,7 @@ Installed local masking and credential blocking, keyword priority floors and rel
 ## 2026-12-19 M20 Contact proposals
 
 Added hashed SQLite evidence and portal approval, dismissal and undo. Simulated distinct quotes, duplicate handling and future priority changes passed. Live reply sync remains unverified. Next verify revocation signals.
+
+## 2026-12-19 M21 Deletion notices
+
+Added local read and group removal inference with duplicate suppression. Simulated revocations passed and running portal verified masked critical preview through n8n. Marked read is approximate. Next confirm live phone event coverage and extend time parsing.

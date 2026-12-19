@@ -37,7 +37,8 @@ async function connect(epoch, restart = false) {
   sock.ev.on('creds.update', () => {
     if (active()) storage.saveCreds().catch(() => { if (active()) stop('Storage error'); });
   });
-  sock.ev.on('chats.update', pipeline.update);
+  sock.ev.on('chats.update', pipeline.chatChanges);
+  sock.ev.on('messages.update', changes => pipeline.revisions(changes,sock));
   sock.ev.on('chats.upsert', pipeline.update);
   sock.ev.on('messaging-history.set', ({chats}) => pipeline.update(chats ?? []));
   sock.ev.on('messages.upsert', batch => {
