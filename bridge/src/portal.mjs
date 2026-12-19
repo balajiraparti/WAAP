@@ -6,7 +6,8 @@ import { createServer } from 'node:http';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
-import makeWASocket, { DEFAULT_CONNECTION_CONFIG, DisconnectReason, useSqliteAuthState } from '@whiskeysockets/baileys';
+import makeWASocket, { DEFAULT_CONNECTION_CONFIG, useSqliteAuthState } from '@whiskeysockets/baileys';
+import { pairingAction, archiveRejectedLogin } from './pairing.mjs';
 import QRCode from 'qrcode';
 import { selfJid } from './session.mjs';
 import { classify, createPipeline } from './pipeline.mjs';
@@ -28,8 +29,10 @@ async function connect(epoch, restart = false) {
   state.connection = 'Connecting';
   const dir = join(process.env.LOCALAPPDATA || join(homedir(), '.local', 'share'), 'WAAP', 'session');
   mkdirSync(dir, { recursive: true, mode: 0o700 });
-  storage ??= await useSqliteAuthState({ dbPath: join(dir,'whatsapp.sqlite'), driver:'node:sqlite' });
+  const dbPath = join(dir,'whatsapp.sqlite');
+  storage ??= await useSqliteAuthState({ dbPath, driver:'node:sqlite' });
   if (generation !== epoch) return;
+  const saved = Boolean(storage.state.creds.me?.id);
   const sock = makeWASocket({
     auth: storage.state, logger: DEFAULT_CONNECTION_CONFIG.logger.child({}, { level: 'silent' }),
     markOnlineOnConnect: false, syncFullHistory: false, emitOwnEvents: false,
@@ -69,8 +72,22 @@ async function connect(epoch, restart = false) {
         socket = undefined;
         rules.clear();
         const code = lastDisconnect?.error?.output?.statusCode;
-        if (!restart && code === DisconnectReason.restartRequired) await connect(epoch, true);
-        else state.connection = code === DisconnectReason.loggedOut ? 'Logged out' : 'Disconnected';
+        const action = pairingAction(code, saved, state.connection === 'Connected', restart);
+        if (action === 'repair' || action === 'logout') {
+          stop('Logged out');
+          if (storage.state.creds.me?.id) {
+            const rejected = storage;
+            storage = undefined;
+            try { archiveRejectedLogin(rejected, dbPath); }
+            catch { return stop('Storage error'); }
+          }
+          if (action === 'repair') {
+            const next = generation;
+            try { await connect(next); }
+            catch { if (generation === next) stop('Connection failed'); }
+          }
+        } else if (action === 'restart') await connect(epoch, true);
+        else state.connection = 'Disconnected';
       }
     } catch { if (generation === epoch) stop('Connection failed'); }
   });

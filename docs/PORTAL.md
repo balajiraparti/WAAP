@@ -7,6 +7,8 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787/) on this PC. No ngrok tunnel is nee
 3. Have a different participant send **deadline tomorrow** in a test chat, then **no deadline**. Under **Live only**, expect a normal alert and a suppressed decision. Check Message Yourself for exactly one alert and check lock-screen behavior separately. Submitted means the library returned a message ID. It does not prove receipt or a push.
 4. **Stop monitoring** closes the socket and clears the feed. Closing the tab alone does not stop monitoring. Revoke the device on the phone to unlink. If disconnected, connect again manually. See [session storage and reset](SELF_CHAT.md#session-safety-and-recovery). Do not run the terminal pairing commands concurrently.
 
+If WhatsApp rejects a saved login as logged out, Pingmark archives the closed database under a private `whatsapp.sqlite.revoked-*` name in the session folder and requests a fresh QR. These backups contain sensitive keys. Keep them private. If the phone unlinks while monitoring, or the QR expires, select **Connect WhatsApp** again. Ordinary network interruptions preserve the login.
+
 ## Monitor and inspector
 
 Select a row to inspect masked activity, sender code, decision and outcome. Replay animates the recorded decision path, without resending. On small screens use Back to return to the list. Clear removes the in-memory feed. The [connection page](http://127.0.0.1:8787/#connection) contains pairing and service status. The [test page](http://127.0.0.1:8787/#test) submits a real preview. Live self-chat alerts, deletion notices and CLI checks start with (Pingmark). Internal WAAP storage paths, headers and n8n IDs remain stable.

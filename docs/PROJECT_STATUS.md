@@ -229,3 +229,7 @@ Proposed Pingmark and added outlined logo, symbol and favicon to the review asse
 ## 2026-12-19 M28 Pingmark portal integration
 
 Integrated the responsive Stitch monitor, animated inspector, connection controls, preview and rule editor with live local services. Renamed self-chat, deletion and test prefixes and retained legacy echo suppression. Updated the active n8n workflow without changing identifiers or saved settings. Verified desktop and mobile browser checks, temporary rule changes, masked FreeModel preview and simulated pairing and preference states. WhatsApp remained offline. Next verify real phone receipt with an incoming test message.
+
+## 2026-12-19 M29 WhatsApp pairing recovery
+
+Fixed repeat login attempts with revoked credentials. The portal archives the rejected SQLite session locally and requests a new QR on connect. Verified a live 360 × 360 QR in Edge and tested SQLite recovery, logout, restart and network failure handling. No pairing data was captured. Phone linking and delivery still need confirmation. Next scan in Linked devices and verify a test alert.
