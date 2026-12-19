@@ -3,11 +3,14 @@ import { protect } from './privacy.mjs';
 import { createReader } from './incoming.mjs';
 import { selfJid } from './session.mjs';
 
-export async function classify(secret, event) {
+export async function classify(secret, event, detector) {
+  const safe=protect(event.body);
+  const health=event.source==='simulator' && event.body==='WAAP connection check';
+  const masked=health || safe.blocked || safe.imminent ? null : await detector?.mask(event.body);
   const res = await fetch('http://127.0.0.1:5678/webhook/waap-portal', {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(36000),
     headers: { 'content-type': 'application/json', 'x-waaa-secret': secret },
-    body: JSON.stringify({...event,chatName:undefined,senderName:undefined,chatId:undefined}),
+    body: JSON.stringify({...event,masked:masked??null,chatName:undefined,senderName:undefined,chatId:undefined}),
   });
   if (!res.ok) throw new Error('Webhook failed: ' + res.status);
   const result = await res.json();
@@ -35,12 +38,15 @@ export function createPipeline(decide, publish, current, memory) {
     seen.set(key,entry);
     if (seen.size>2000) seen.delete(seen.keys().next().value);
   }
-  async function deliver(row,result,socket) {
+  async function deliver(row,result,socket,original) {
     const delivery = { ...row, ...result, messageId:undefined, status: 'No alert' };
     if (result.alert) {
       delivery.status = 'Send unconfirmed';
       try {
-        const ack = await socket.sendMessage(selfJid(socket.user.id), { text: result.alert });
+        // Restore only at the self-chat sink, never in n8n output or the portal.
+        const text = original===undefined ? result.alert :
+          '(WAAA) ['+result.severity.toUpperCase()+' · '+result.category+'] '+original;
+        const ack = await socket.sendMessage(selfJid(socket.user.id), { text,linkPreview:null });
         if (ack?.key?.id) delivery.status = 'Submitted to self';
       } catch { /* Never repeat an uncertain send. */ }
     }
@@ -108,7 +114,8 @@ export function createPipeline(decide, publish, current, memory) {
         try {
           const result = await decide(event);
           if (!current(socket)) return;
-          await deliver(row,result,socket);
+          if (protect(event.body).blocked && result.alert) throw Error('Blocked');
+          await deliver(row,result,socket,event.body);
         } catch {
           if (current(socket)) publish({ ...row, status: 'Workflow failed', category: 'Error' });
         }

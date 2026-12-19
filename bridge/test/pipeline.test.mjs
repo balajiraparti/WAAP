@@ -28,13 +28,13 @@ function fixture(decide,memory) {
 test('only one self-send for a match across history, duplicates and echoes', async () => {
   const {socket,pipe,rows,sends} = fixture(async e => {
     assert.equal(e.isArchived,true);
-    return { alert:'(WAAA) [NORMAL] Test', severity:'normal' };
+    return { alert:'(WAAA) [NORMAL] Test', category:'Keyword', severity:'normal' };
   });
   const item = incoming('Deadline','1');
   await pipe.accept({type:'append',messages:[item]},socket);
   assert.equal(sends.length,0);
   await pipe.accept({type:'notify',messages:[item,item,incoming('Deadline','2',true),incoming('(WAAA) echo','3')]},socket);
-  assert.deepEqual(sends,[{to:'12025550104@s.whatsapp.net',text:'(WAAA) [NORMAL] Test'}]);
+  assert.deepEqual(sends,[{to:'12025550104@s.whatsapp.net',text:'(WAAA) [NORMAL · Keyword] Deadline',linkPreview:null}]);
   assert.equal(rows[0].status,'Submitted to self');
 });
 
@@ -50,12 +50,14 @@ test('workflow failure never sends or blocks the next result', async () => {
 
 test('local n8n integration with simulated phone', {skip:process.env.WAAP_INTEGRATION !== '1'}, async () => {
   const {secret} = JSON.parse(readFileSync(new URL('../../.local/portal-auth.json',import.meta.url)));
-  const {socket,pipe,rows,sends} = fixture(e=>classify(secret,e));
-  const messages = ['Submit your application by the deadline tomorrow','Your interview starts in five minutes. Join now!','no deadline','hello'].map((text,i)=>incoming(text,String(i)));
+  const {socket,pipe,rows,sends} = fixture(e=>classify(secret,e,{mask:async text=>text.replace('Ravi Kumar','***').replace('ravi@example.org','***')}));
+  const messages = ['Submit your application by the deadline tomorrow','Your interview starts in five minutes. Join now!','no deadline','hello','Please send the signed consent form to Ravi Kumar at ravi@example.org by tomorrow.'].map((text,i)=>incoming(text,String(i)));
   await pipe.accept({type:'notify',messages},socket);
-  assert.ok(rows.every((r,i)=>r.classifier===(i===1?'Privacy gate':'FreeModel')));
-  assert.deepEqual(rows.map(r=>r.severity),['normal','critical','none','none']);
-  assert.equal(sends.length,2);
+  assert.ok(rows.every((r,i)=>r.classifier===(i===1||i===2?'Privacy gate':'FreeModel')));
+  assert.deepEqual(rows.map(r=>r.severity),['normal','critical','none','none','normal']);
+  assert.equal(sends.length,3);
+  assert.match(sends.at(-1).text,/Ravi Kumar at ravi@example.org/);
+  assert.doesNotMatch(JSON.stringify(rows),/Ravi|example.org/i);
   assert.ok(sends.every(m=>m.to==='12025550104@s.whatsapp.net'));
 });
 
@@ -95,4 +97,15 @@ test('only read revokes and external deletion of own group posts notify once',as
   assert.equal(sends.length,3);
   assert.ok(sends.every(s=>s.text.startsWith('(WAAA)')&&!s.text.includes('private')));
   assert.match(sends[2].text,/admin/);
+});
+
+test('restoration is per event, self-only and never uses model text or blocked content',async()=>{
+  const {pipe,socket,sends,rows}=fixture(async()=>({
+    alert:'(WAAA) [NORMAL] ***',category:'Action',severity:'normal'
+  }));
+  const messages=['Please send a form to Ravi Kumar','Please reply to Mira at mira@example.org','OTP 123456'];
+  await pipe.accept({type:'notify',messages:messages.map((s,i)=>incoming(s,String(i)))},socket);
+  assert.deepEqual(sends.map(s=>s.text),messages.slice(0,2).map(s=>'(WAAA) [NORMAL · Action] '+s));
+  assert.ok(sends.every(s=>s.to==='12025550104@s.whatsapp.net'));
+  assert.doesNotMatch(JSON.stringify(rows),/Ravi|Mira|example|123456/i);
 });

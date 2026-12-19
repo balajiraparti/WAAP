@@ -201,3 +201,7 @@ Added hashed SQLite evidence and portal approval, dismissal and undo. Simulated 
 ## 2026-12-19 M21 Deletion notices
 
 Added local read and group removal inference with duplicate suppression. Simulated revocations passed and running portal verified masked critical preview through n8n. Marked read is approximate. Next confirm live phone event coverage and extend time parsing.
+
+## 2026-12-19 M22 Local PII masking and self-chat restoration
+
+Installed the Guardrails PII GLiNER recognizer on the project drive and verified the pinned model checksum. Added a masked-only model input node, local action fallback and original text delivery at the self-chat sink. Tested custom and default keyword matching across scopes, simulated self-only restoration, synthetic detector spans and live portal previews. FreeModel recognized a masked document request and interview, relative urgency stayed local and an OTP was blocked. Raised provider timeout after observing 9.5 second timeouts. English detection can miss sensitive details and serial processing can delay alerts. Next verify self-chat with synthetic messages on a linked test phone and expand multilingual privacy evaluation.

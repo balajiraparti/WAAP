@@ -1,3 +1,4 @@
+import { startDetector } from './detector.mjs';
 import { learning } from './learning.mjs';
 import { protect } from './privacy.mjs';
 import { createServer } from 'node:http';
@@ -10,7 +11,8 @@ import { selfJid } from './session.mjs';
 import { classify, createPipeline } from './pipeline.mjs';
 
 const { secret } = JSON.parse(readFileSync(new URL('../../.local/portal-auth.json', import.meta.url)));
-const decide = event => classify(secret, event);
+const detector=startDetector();
+const decide = event => classify(secret, event, detector);
 const host = '127.0.0.1:8787';
 const state = { connection: 'Offline', qr: '', workflow: 'Checking', rows: [] };
 let memory, socket, storage, generation = 0;
@@ -112,7 +114,7 @@ createServer(async (req,res) => {
       return res.end(readFileSync(new URL('../public/'+file,import.meta.url)));
     }
     if (req.headers['x-waap'] !== 'portal') return finish(403);
-    if (req.method === 'GET' && req.url === '/state') return finish(200,{...state,contacts:state.connection==='Connected'?memory.list():[]});
+    if (req.method === 'GET' && req.url === '/state') return finish(200,{...state,detector:detector.status,contacts:state.connection==='Connected'?memory.list():[]});
     if (req.method !== 'POST' || req.headers.origin !== 'http://'+host) return finish(403);
     const action=/^\/priority\/([a-f0-9]{64})\/(active|dismissed)$/.exec(req.url);
     if (action) {

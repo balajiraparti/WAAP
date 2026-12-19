@@ -54,7 +54,7 @@ async function refresh() {
     }
     const online = s.connection==='Connected';
     connected = online || ['Scan QR','Connecting'].includes(s.connection);
-    pill('#health','n8n · '+s.workflow,s.workflow==='Connected');
+    pill('#health','n8n · '+s.workflow+' / PII · '+s.detector,s.workflow==='Connected' && s.detector==='Ready');
     pill('#status',s.connection,online);
     el('#frame').hidden = online;
     const qr=el('#qr');
