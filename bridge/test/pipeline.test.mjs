@@ -85,6 +85,24 @@ test('three distinct owner quotes propose group priority, approval persists unti
   memory.close();
 });
 
+test('learned priority follows linked sender identifiers through the pipeline',async()=>{
+  const memory=learning(':memory:','test','owner');
+  const group='1000000004@g.us', phone='12025550103@s.whatsapp.net', lid='12345@lid';
+  const ref=memory.ref(group,lid);
+  for(const id of ['1','2','3']) memory.observe(ref,id);
+  memory.change(ref,'active','critical');
+  const flags=[];
+  const {pipe,socket}=fixture(async event=>{flags.push([event.priority,event.contactLevel]);return {alert:null}},memory);
+  const first=incoming('hello','alias1');
+  first.key.participantAlt=lid;
+  const second=incoming('hello','alias2');
+  second.key.participant=lid;
+  second.key.participantAlt=phone;
+  await pipe.accept({type:'notify',messages:[first,second]},socket);
+  assert.deepEqual(flags,[[true,'critical'],[true,'critical']]);
+  memory.close();
+});
+
 test('only read revokes and external deletion of own group posts notify once',async()=>{
   const {pipe,socket,sends}=fixture(async()=>({alert:null}));
   const a=incoming('private','a'), b=incoming('private','b'), c=incoming('private','c',true);

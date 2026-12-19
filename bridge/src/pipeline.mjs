@@ -104,7 +104,7 @@ export function createPipeline(decide, publish, current, memory) {
       const [event] = read({ type: 'notify', messages: [item] });
       if (!event || /^\((?:Pingmark|WAAA)\)/i.test(event.body)) continue;
       const ref=memory && event.isGroup && (event.isMuted||event.isArchived) && !protect(event.body).blocked
-        ? memory.ref(chatId,event.senderId) : undefined;
+        ? memory.ref(chatId,event.senderId,event.senderAlt) : undefined;
       remember(key,{ref,time:Date.now()});
 
       pending = pending.then(async () => {

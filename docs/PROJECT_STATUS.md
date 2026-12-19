@@ -233,3 +233,11 @@ Integrated the responsive Stitch monitor, animated inspector, connection control
 ## 2026-12-19 M29 WhatsApp pairing recovery
 
 Fixed repeat login attempts with revoked credentials. The portal archives the rejected SQLite session locally and requests a new QR on connect. Verified a live 360 × 360 QR in Edge and tested SQLite recovery, logout, restart and network failure handling. No pairing data was captured. Phone linking and delivery still need confirmation. Next scan in Linked devices and verify a test alert.
+
+## 2026-12-19 Manual alert checks
+
+All seven portal previews passed, covering four built-in keywords, a word boundary, negation and a routine control. Synthetic bridge events against local n8n passed custom phrase, pause, scope, manual contact, recent sender, privacy and severity checks. Learned suggestions required three distinct replies. Approval, priority changes, group isolation, dismissal and forgetting worked with stable sender IDs. Reversing the same sender's phone and LID fields in either direction missed an approved critical alert. Restoring the order restored the alert. Manual contacts passed both orders. Used in-memory test rules and a simulated self-chat. Phone delivery remains unverified. Next address learned sender aliases and add regression coverage.
+
+## 2026-12-19 Learned sender identification fix
+
+Linked hashed sender identifiers per account and group when WhatsApp supplies both, preserving existing learned preferences across identifier order changes and restarts. Verified migration, isolation, forgetting and simulated pipeline delivery with automated tests. Separate existing preferences are not merged automatically. A sender's identifiers must first be observed together. Real phone delivery remains unverified and the portal must restart to load the fix. Next confirm a learned alert with a linked test account.

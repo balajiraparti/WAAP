@@ -80,3 +80,21 @@ test('learned preference migration, priority changes, restoration, account separ
     assert.deepEqual(a.list(),[]);
   }finally{a.close();b.close()}
 });
+
+test('learned sender aliases preserve existing preferences across identifier order and restarts', t=>{
+  const path=database(t);
+  let memory=learning(path,'key','owner');
+  const old=memory.ref('group','lid');
+  for(const id of ['one','two','three']) memory.observe(old,id);
+  memory.change(old,'active','critical');
+  assert.equal(memory.ref('group','phone','lid'),old);
+  memory.close();
+  memory=learning(path,'key','owner');
+  assert.equal(memory.ref('group','phone'),old);
+  assert.equal(memory.ref('group','lid','phone'),old);
+  assert.equal(memory.level(memory.ref('group','phone')),'critical');
+  assert.notEqual(memory.ref('other group','phone','lid'),old);
+  memory.change(old,'forget');
+  assert.equal(memory.active(memory.ref('group','phone')),false);
+  memory.close();
+});
