@@ -221,3 +221,7 @@ Built and verified the desktop and mobile screens in private Stitch and saved an
 ## 2026-12-19 M26 Logo exploration
 
 Documented three identity concepts with editable SVG marks and size studies. Verified SVG XML structure. Wordmarks use system font placeholders. Next compare symbol recognition and resolve portal and prefix naming before final artwork.
+
+## 2026-12-19 M27 Margin Tab refinement
+
+Proposed Pingmark and added outlined logo, symbol and favicon to the review assets. Verified SVG structure, offline interaction checks at desktop and mobile sizes, and both branded Stitch HTML files. Naming availability is unchecked. Await review before changing any production branding or prefix.

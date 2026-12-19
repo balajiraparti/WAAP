@@ -1,5 +1,13 @@
 # WAAP portal design review
 
+## Working identity
+
+**Pingmark** pairs the sound of an incoming message with the act of marking one that matters. The Margin Tab points to the heavier middle line. Its angle repeats in the selected row. Keep the mark static so the processing animation carries the motion.
+
+Import the [outlined wordmark and symbol](pingmark.svg), [48px symbol](pingmark-icon.svg) or [16px favicon](pingmark-16.svg) into Figma. Use the lockup at 160 × 32 on desktop and 140 × 28 on phones. Keep one spine width clear on all sides. The symbol and i dot use #2449C3, the lettering #18233A. Use the simplified favicon for tight spaces.
+
+This is a naming proposal for review. Trademark and domain availability are unchecked. The project, live portal and alert prefix keep their existing names.
+
 ## Selected prototype
 
 Open the [private Stitch project](https://stitch.google.com/projects/10893367449017671325) and preview **01 Monitor** or **01 Monitor (Mobile)**. The [standalone copy](prototype.html) runs locally with fictional examples. Both sizes combine Index selection, Margin typography and the Relay animation.

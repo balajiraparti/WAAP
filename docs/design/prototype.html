@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WAAP · Interactive prototype</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20width%3D%2216%22%20height%3D%2216%22%3E%3Ctitle%3EPingmark%3C%2Ftitle%3E%3Cpath%20fill%3D%22%232449C3%22%20d%3D%22M1%201H3V5L6%208L3%2011V15H1Z%20M5%202H14V4H5Z%20M7%206H15V10H7L9%208Z%20M5%2012H12V14H5Z%22%2F%3E%3C%2Fsvg%3E"><title>Pingmark · Interactive prototype</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f9f8f4;color:#19263b;font:15px/1.5 'Segoe UI',sans-serif;--blue:#204cc6;--line:#dce0e4;--red:#a63326;--gray:#566377}header{border-bottom:1px solid var(--line);background:#fff}
+*{box-sizing:border-box}body{margin:0;background:#f9f8f4;color:#19263b;font:15px/1.5 'Segoe UI',sans-serif;--blue:#2449c3;--line:#dce0e4;--red:#a63326;--gray:#566377}header{border-bottom:1px solid var(--line);background:#fff}
 nav,main,footer{width:min(1180px,94%);margin:auto}nav,.bar,.tabs,.actions,.row,.flow,footer,.brand{display:flex;align-items:center;gap:16px}nav{height:72px;gap:32px}.brand{font:bold 21px Arial;letter-spacing:-1px;gap:8px;margin-right:20px}button,input,select,textarea{font:inherit;color:inherit}button{min-height:44px;background:none;border:0;padding:0;cursor:pointer;font-weight:500}button:hover{color:var(--blue)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #5076ed;outline-offset:2px}
 nav button,.tabs button{height:100%;border-bottom:2px solid transparent;font-size:14px}.on{color:var(--blue);border-bottom-color:currentColor}.push{margin-left:auto}small,footer,.quiet{color:var(--gray);font-size:13px}
 .status:before{content:'';display:inline-block;width:8px;height:8px;background:#18835e;border-radius:50%;margin-right:8px}.offline:before{background:#8790a1}
@@ -21,9 +21,21 @@ footer{padding:20px 0 32px}label{display:block;font-size:14px;font-weight:500;ma
 @media(max-width:900px){nav{gap:16px}.grid{grid-template-columns:1fr}.grid.detail>section,.grid:not(.detail):not(.fixed)>aside{display:none}.back{display:block}.fixed .back{display:none}aside{border:0;border-top:1px solid var(--line)}.sel:after{display:none}nav small{display:none}.demo{margin-left:auto}}
 @media(max-width:620px){nav{height:auto;flex-wrap:wrap;gap:0 18px;padding-top:12px}nav .brand{width:70%;margin:0}.demo{order:-1;margin:0 12px 0 0}nav button{height:48px}.title{margin:24px 0 16px}h1{font-size:29px}.row{padding:16px 12px;gap:10px}.row b{font-size:17px}.row time{width:40px}.level{font-size:12px}.pad,aside{padding:20px}.tabs{padding:0 12px;gap:14px}.tabs button,.flow span{font-size:12px}footer{flex-wrap:wrap}.primary,.btn{padding:0 12px}.grid{min-height:0}.bar{gap:8px}}
 @media(prefers-reduced-motion:reduce){*,:before,:after{animation:none!important}}
-@media(max-width:620px){header{height:60px}nav{justify-content:space-between}nav .brand{width:auto}nav .demo{order:0}nav button{position:fixed;bottom:0;z-index:5;width:34%;background:white;border-top:1px solid var(--line);height:56px}nav button[data-go="0"]{left:0}nav button[data-go="1"]{left:33%}nav button[data-go="2"]{right:0}footer{padding-bottom:80px}.row{min-height:84px}.row b{font-size:18px}.grid{border-radius:4px}.tabs{height:52px}.title{margin:24px 0}.bar.title .btn{padding:0 8px;font-size:12px}.row time{flex-shrink:0}}
+@media(max-width:620px){header{height:60px}nav{justify-content:space-between}nav .brand{width:auto}nav .brand svg{width:140px;height:28px}nav .demo{order:0}nav button{position:fixed;bottom:0;z-index:5;width:34%;background:white;border-top:1px solid var(--line);height:56px}nav button[data-go="0"]{left:0}nav button[data-go="1"]{left:33%}nav button[data-go="2"]{right:0}footer{padding-bottom:80px}.row{min-height:84px}.row b{font-size:18px}.grid{border-radius:4px}.tabs{height:52px}.title{margin:24px 0}.bar.title .btn{padding:0 8px;font-size:12px}.row time{flex-shrink:0}}
 </style>
-<header><nav><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32"><path fill="#204cc6" d="M1 3h21l9 9v17H1z"/><path fill="#aec5ff" d="M22 3v9h9"/><path stroke="white" stroke-width="2" d="M7 12h10M7 17h18M7 22h12"/></svg>WAAP</div><button data-go="0">Monitor</button><button data-go="1">Alert rules</button><button data-go="2">Connection</button><small class="push status"></small><span class="demo">Demo</span></nav></header>
+<header><nav><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="160" height="32" viewBox="0 0 240 48" role="img" aria-label="Pingmark">
+<title>Pingmark</title>
+<g fill="#2449C3"><path d="M3 4H10V15L19 24L10 33V44H3Z"/><path d="M16 6H42V12H16Z M20 19H45V29H20L25 24Z M16 36H35V42H16Z"/></g>
+<g fill="#18233A" fill-rule="evenodd">
+<path d="M56 37V8H68C82 8 82 28 68 28H62V37ZM62 13V23H67.5C74 23 74 13 67.5 13Z"/>
+<circle cx="84" cy="10" r="3.3" fill="#2449C3"/>
+<path d="M81 16H87V37H81Z M91 16H96.5V19Q99 15.5 103 15.5Q111 15.5 111 24V37H105V25Q105 20.5 101.5 20.5Q97 20.5 97 26V37H91Z"/>
+<path d="M130 16H135.5V36Q135.5 46 124 46Q118 46 114.5 43L117 39Q120 41.3 124 41.3Q130 41.3 130 36V34Q128 37 123 37C110 37 110 15.5 123 15.5Q127.5 15.5 130 18.5ZM124.7 20.4C117.6 20.4 117.6 32.1 124.7 32.1C131.8 32.1 131.8 20.4 124.7 20.4Z"/>
+<path d="M140 16H145.5V19C148 14.5 155 14 158 19C163 12.5 173 15 173 24V37H167.3V24.5C167.3 18.5 159.5 19.5 159.5 25.5V37H153.7V24.5C153.7 18.5 145.8 19.5 145.8 25.5V37H140Z"/>
+<path d="M176 18.5Q180 15.5 186 15.5Q195 15.5 195 24V37H189.6V34.5C185 40 175.5 38 175.5 31C175.5 25.5 180 24 186 24H189.5C189.5 19 184 18.8 178 22ZM189.5 28H185.5C179 28 180.5 33.5 184.5 33.5Q189.5 33.5 189.5 28Z"/>
+<path d="M199 16H204.5V20Q206.5 15.5 212 15.5V21.5Q205 21 205 28V37H199Z"/>
+<path transform="translate(3 0)" d="M212 7H218V24L225 16H232L224 25L233 37H226L220 29L218 31V37H212Z"/>
+</g></svg></div><button data-go="0">Monitor</button><button data-go="1">Alert rules</button><button data-go="2">Connection</button><small class="push status"></small><span class="demo">Demo</span></nav></header>
 <main></main><footer><span>Fictional activity · No messages leave this prototype</span><button id="reset">Reset demo</button></footer>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
