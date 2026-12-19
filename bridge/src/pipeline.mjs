@@ -18,8 +18,8 @@ export async function classify(secret, event) {
   return result;
 }
 
-export function createPipeline(decide, publish, current) {
-  const chats = new Map(), seen = new Set();
+export function createPipeline(decide, publish, current, memory) {
+  const chats = new Map(), seen = new Map();
   let pending = Promise.resolve();
   function update(changes) {
     for (const {id, name, archived, muteEndTime} of changes) {
@@ -29,6 +29,10 @@ export function createPipeline(decide, publish, current) {
       if (muteEndTime !== undefined) chat.until = Number(muteEndTime);
       chats.set(id, chat);
     }
+  }
+  function remember(key, entry) {
+    seen.set(key,entry);
+    if (seen.size>2000) seen.delete(seen.keys().next().value);
   }
   function accept(batch, socket) {
     if (batch.type !== 'notify') return pending;
@@ -44,13 +48,24 @@ export function createPipeline(decide, publish, current) {
         isArchived: !!chat.archived,
         isMuted: until === -1 || until > (until > 1e12 ? Date.now() : Date.now()/1000),
       });
+      if (item.key.fromMe === true && item.key.id) {
+        const quoted=item.message?.extendedTextMessage?.contextInfo?.stanzaId;
+        const original=quoted && seen.get(chatId+'/'+quoted);
+        if (original?.ref && Date.now()-original.time<=600000 && current(socket)) {
+          memory.observe(original.ref,quoted);
+        }
+        remember(key,{own:true});
+        continue;
+      }
       const [event] = read({ type: 'notify', messages: [item] });
       if (!event || event.body.startsWith('(WAAA)')) continue;
-      seen.add(key);
-      if (seen.size > 2000) seen.delete(seen.values().next().value);
+      const ref=memory && event.isGroup && (event.isMuted||event.isArchived) && !protect(event.body).blocked
+        ? memory.ref(chatId,event.senderId) : undefined;
+      remember(key,{ref,time:Date.now()});
+      event.priority=!!ref && memory.active(ref);
       pending = pending.then(async () => {
         if (!current(socket)) return;
-        const row = { time: Date.now(), chat: event.isGroup?'Group':'Direct', sender: '***',
+        const row = { time: Date.now(), chat: event.isGroup?'Group':'Direct', sender: ref?'Contact '+ref.slice(0,8):'***',
           text: protect(event.body).body.slice(0,300), demo: false };
         try {
           const result = await decide(event);

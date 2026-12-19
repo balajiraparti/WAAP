@@ -38,3 +38,7 @@ Run the optional integration check with a simulated phone while local n8n is onl
 $env:WAAP_INTEGRATION='1'
 node --test bridge/test/pipeline.test.mjs
 ```
+
+## Priority contacts
+
+Three distinct live quoted owner replies within ten minutes of each corresponding incoming text in the same muted or archived group suggest that sender. Compare the code in Activity with the suggestion. Approve once to apply the VIP floor in that group, or dismiss. Undo disables the priority and prevents repeated prompts. Evidence and decisions use keyed hashes scoped to the linked account in priorities.sqlite beside the local WhatsApp database. No names or message text are stored there. Changing the portal secret resets matching. Missing chat flags, missed sync events or reconnects can prevent evidence capture. No alert is automatically suppressed.

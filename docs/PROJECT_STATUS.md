@@ -193,3 +193,7 @@ Whenever any change is made to the WAAA project, update this file in the same wo
 ## 2026-12-19 M19 Privacy gate
 
 Installed local masking and credential blocking, keyword priority floors and relative urgency. Verified real local n8n with simulated phone, safe model calls, blocked secret and masked critical event. English vocabulary limits recall and cannot guarantee anonymity. Next add owner-controlled contact learning.
+
+## 2026-12-19 M20 Contact proposals
+
+Added hashed SQLite evidence and portal approval, dismissal and undo. Simulated distinct quotes, duplicate handling and future priority changes passed. Live reply sync remains unverified. Next verify revocation signals.

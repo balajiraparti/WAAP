@@ -1,5 +1,6 @@
 const el = selector => document.querySelector(selector);
 const buttons = [...document.querySelectorAll('.tabs button')];
+let contacts = [];
 let tab = 0, rows = [], connected = false, busy = false;
 async function request(path, body) {
   const response = await fetch('/'+path, { headers: {'X-WAAP':'portal'}, method:body===undefined?'GET':'POST', body });
@@ -40,6 +41,17 @@ function pill(selector, label, ok) {
 async function refresh() {
   try {
     const s = await request('state');
+    if(JSON.stringify(contacts)!==JSON.stringify(s.contacts)){
+      contacts=s.contacts;
+      const list=el('#contacts');
+      list.replaceChildren();
+      for(const {ref,state} of contacts){
+        add(list,'p','Contact '+ref.slice(0,8)+' · '+state);
+        const action=target=>run('priority/'+ref+'/'+target);
+        if(state==='pending') add(list,'button','Approve').onclick=()=>action('active');
+        add(list,'button',state==='active'?'Undo priority':'Dismiss').onclick=()=>action('dismissed');
+      }
+    }
     const online = s.connection==='Connected';
     connected = online || ['Scan QR','Connecting'].includes(s.connection);
     pill('#health','n8n · '+s.workflow,s.workflow==='Connected');

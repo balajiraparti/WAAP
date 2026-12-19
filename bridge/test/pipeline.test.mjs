@@ -1,3 +1,4 @@
+import { learning } from '../src/learning.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ function incoming(body, id, own = false) {
   };
 }
 
-function fixture(decide) {
+function fixture(decide,memory) {
   const sends = [], rows = [];
   const socket = {
     user: { id: '12025550104:7@s.whatsapp.net' },
@@ -19,7 +20,7 @@ function fixture(decide) {
       return {key:{id:'simulated'}};
     },
   };
-  const pipe = createPipeline(decide, row => rows.push(row), () => true);
+  const pipe = createPipeline(decide, row => rows.push(row), () => true,memory);
   pipe.update([{id:'1000000004@g.us', name:'Pilot group', archived:true}]);
   return { socket, pipe, rows, sends };
 }
@@ -56,4 +57,26 @@ test('local n8n integration with simulated phone', {skip:process.env.WAAP_INTEGR
   assert.deepEqual(rows.map(r=>r.severity),['normal','critical','none','none']);
   assert.equal(sends.length,2);
   assert.ok(sends.every(m=>m.to==='12025550104@s.whatsapp.net'));
+});
+
+test('three distinct owner quotes propose group priority, approval persists until undo',async()=>{
+  const memory=learning(':memory:','test','owner');
+  const flags=[];
+  const {pipe,socket,rows}=fixture(async e=>{flags.push(e.priority);return {alert:null}},memory);
+  const push=(...messages)=>pipe.accept({type:'notify',messages},socket);
+  const reply=id=>({...incoming('',id+'reply',true),message:{extendedTextMessage:{text:'ok',contextInfo:{stanzaId:id}}}});
+  await push(incoming('hello','1'),incoming('hello','2'),incoming('hello','3'));
+  await push(reply('1'),reply('2'),reply('2'));
+  assert.equal(memory.list().length,0);
+  await push(reply('3'));
+  const [{ref,state}]=memory.list();
+  assert.equal(state,'pending');
+  assert.ok(rows[0].sender.includes(ref.slice(0,8)));
+  assert.ok(memory.change(ref,'active'));
+  await push(incoming('hello','4'));
+  assert.equal(flags.at(-1),true);
+  assert.ok(memory.change(ref,'dismissed'));
+  await push(incoming('hello','5'));
+  assert.equal(flags.at(-1),false);
+  memory.close();
 });
