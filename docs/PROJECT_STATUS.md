@@ -225,3 +225,7 @@ Documented three identity concepts with editable SVG marks and size studies. Ver
 ## 2026-12-19 M27 Margin Tab refinement
 
 Proposed Pingmark and added outlined logo, symbol and favicon to the review assets. Verified SVG structure, offline interaction checks at desktop and mobile sizes, and both branded Stitch HTML files. Naming availability is unchecked. Await review before changing any production branding or prefix.
+
+## 2026-12-19 M28 Pingmark portal integration
+
+Integrated the responsive Stitch monitor, animated inspector, connection controls, preview and rule editor with live local services. Renamed self-chat, deletion and test prefixes and retained legacy echo suppression. Updated the active n8n workflow without changing identifiers or saved settings. Verified desktop and mobile browser checks, temporary rule changes, masked FreeModel preview and simulated pairing and preference states. WhatsApp remained offline. Next verify real phone receipt with an incoming test message.

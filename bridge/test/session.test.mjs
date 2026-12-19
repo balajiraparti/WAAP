@@ -114,3 +114,7 @@ test('real Baileys credential adapter can save to isolated SQLite', async () => 
     auth.close();
   }
 });
+
+test('fixed self-chat check uses the Pingmark prefix',()=>{
+  assert.ok(testText.startsWith('(Pingmark) [TEST]'));
+});

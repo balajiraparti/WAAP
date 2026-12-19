@@ -1,4 +1,4 @@
-# WAAA — WhatsApp Alert & Automation Assistant
+# Pingmark — WhatsApp alert assistant
 
 Development happens on [dev](https://github.com/balajiraparti/WAAP/tree/dev). The completed project will move to `main` at release. Browse the [commit history](https://github.com/balajiraparti/WAAP/commits/dev/), [session notes](docs/PROJECT_STATUS.md) and [n8n workflow snapshots](n8n/README.md).
 
@@ -6,7 +6,7 @@ Development happens on [dev](https://github.com/balajiraparti/WAAP/tree/dev). Th
 
 The portal processes new incoming texts through local n8n and routes matching alerts only to Message Yourself. Preview a message without pairing or use `npm --prefix bridge run demo` for the offline decoder. See [local n8n setup](docs/LOCAL.md) and [project status](docs/PROJECT_STATUS.md).
 
-**WAAA** is a personal WhatsApp alert assistant built around a Node.js Baileys bridge, local n8n workflows and a planned preference playbook.
+**Pingmark** is a personal WhatsApp alert assistant built around a Node.js Baileys bridge, local n8n workflows and a planned preference playbook.
 
 
 ---
@@ -17,7 +17,7 @@ The portal processes new incoming texts through local n8n and routes matching al
 - **Keyword Breakthroughs (`UC-2`):** Word-boundary keyword matching across personal and group chats with learned false-positive filtering.
 - **Upcoming events (`UC-3`)** — Flag meetings, interviews, deadlines and cancellations within 60 minutes as critical.
 - **Post-Read & Admin Deletion Recovery (`UC-4`, `UC-5`):** Tracks read receipts and caches messages to recover deleted text after you've seen it—or when a group admin removes your own post.
-- **Self-chat delivery (`UC-6`)** — Format alerts with `(WAAA)` and send to the linked account only. Native mobile notifications, email and Telegram are deferred.
+- **Self-chat delivery (`UC-6`)** — Format alerts with `(Pingmark)` and send to the linked account only. Native mobile notifications, email and Telegram are deferred.
 - **Self-Improving `SKILL.md` Harness (`Pattern A+`, `UC-7`):** Maintains a versioned, `<= 150`-line `WAAA_SKILL.md` playbook + episodic memory that evolves safely from authenticated user feedback without prompt-injection risk.
 
 ---

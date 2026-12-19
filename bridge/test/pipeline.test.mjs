@@ -28,13 +28,13 @@ function fixture(decide,memory) {
 test('only one self-send for a match across history, duplicates and echoes', async () => {
   const {socket,pipe,rows,sends} = fixture(async e => {
     assert.equal(e.isArchived,true);
-    return { alert:'(WAAA) [NORMAL] Test', category:'Keyword', severity:'normal' };
+    return { alert:'(Pingmark) [NORMAL] Test', category:'Keyword', severity:'normal' };
   });
   const item = incoming('Deadline','1');
   await pipe.accept({type:'append',messages:[item]},socket);
   assert.equal(sends.length,0);
-  await pipe.accept({type:'notify',messages:[item,item,incoming('Deadline','2',true),incoming('(WAAA) echo','3')]},socket);
-  assert.deepEqual(sends,[{to:'12025550104@s.whatsapp.net',text:'(WAAA) [NORMAL · Keyword] Deadline',linkPreview:null}]);
+  await pipe.accept({type:'notify',messages:[item,item,incoming('Deadline','2',true),incoming('(Pingmark) echo','3'),incoming('(WAAA) echo','4')]},socket);
+  assert.deepEqual(sends,[{to:'12025550104@s.whatsapp.net',text:'(Pingmark) [NORMAL · Keyword] Deadline',linkPreview:null}]);
   assert.equal(rows[0].status,'Submitted to self');
 });
 
@@ -56,6 +56,8 @@ test('local n8n integration with simulated phone', {skip:process.env.WAAP_INTEGR
   assert.ok(rows.every((r,i)=>r.classifier===(i===1||i===2?'Privacy gate':'FreeModel')));
   assert.deepEqual(rows.map(r=>r.severity),['normal','critical','none','none','normal']);
   assert.equal(sends.length,3);
+  assert.ok(sends.every(m=>m.text.startsWith('(Pingmark) [')));
+  assert.ok(rows.filter(r=>r.alert).every(r=>r.alert.startsWith('(Pingmark) [')));
   assert.match(sends.at(-1).text,/Ravi Kumar at ravi@example.org/);
   assert.doesNotMatch(JSON.stringify(rows),/Ravi|example.org/i);
   assert.ok(sends.every(m=>m.to==='12025550104@s.whatsapp.net'));
@@ -95,17 +97,17 @@ test('only read revokes and external deletion of own group posts notify once',as
   pipe.chatChanges([{id:b.key.remoteJid,unreadCount:0}]);
   await pipe.revisions([{key:direct.key,update:{status:4}},revoke(direct),revoke(b),revoke(b),revoke(c)],socket);
   assert.equal(sends.length,3);
-  assert.ok(sends.every(s=>s.text.startsWith('(WAAA)')&&!s.text.includes('private')));
+  assert.ok(sends.every(s=>s.text.startsWith('(Pingmark)')&&!s.text.includes('private')));
   assert.match(sends[2].text,/admin/);
 });
 
 test('restoration is per event, self-only and never uses model text or blocked content',async()=>{
   const {pipe,socket,sends,rows}=fixture(async()=>({
-    alert:'(WAAA) [NORMAL] ***',category:'Action',severity:'normal'
+    alert:'(Pingmark) [NORMAL] ***',category:'Action',severity:'normal'
   }));
   const messages=['Please send a form to Ravi Kumar','Please reply to Mira at mira@example.org','OTP 123456'];
   await pipe.accept({type:'notify',messages:messages.map((s,i)=>incoming(s,String(i)))},socket);
-  assert.deepEqual(sends.map(s=>s.text),messages.slice(0,2).map(s=>'(WAAA) [NORMAL · Action] '+s));
+  assert.deepEqual(sends.map(s=>s.text),messages.slice(0,2).map(s=>'(Pingmark) [NORMAL · Action] '+s));
   assert.ok(sends.every(s=>s.to==='12025550104@s.whatsapp.net'));
   assert.doesNotMatch(JSON.stringify(rows),/Ravi|Mira|example|123456/i);
 });

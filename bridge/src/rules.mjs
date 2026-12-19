@@ -5,6 +5,12 @@ const scopes=['all','group','personal','muted_or_archived'];
 const levels=['normal','critical'];
 const defaults={deadline:'normal',meeting:'normal',interview:'critical',cancelled:'critical'};
 
+function keyword(value){
+  const term=typeof value==='string'?value.trim():'';
+  if(term.length>64 || !/[\p{L}\p{N}]/u.test(term) || /\p{C}/u.test(term)) throw Error('Invalid phrase');
+  return term;
+}
+
 export function openRules(path,secret){
   const db=new DatabaseSync(path);
   db.exec('CREATE TABLE IF NOT EXISTS rules (id TEXT PRIMARY KEY,kind TEXT,target TEXT,label TEXT,priority TEXT,chatScope TEXT,enabled INTEGER, UNIQUE(kind,target))');
@@ -27,6 +33,12 @@ export function openRules(path,secret){
     }
     if(!levels.includes(priority)||!scopes.includes(chatScope)) throw Error('Invalid settings');
     if(action==='update' && existing && typeof input.enabled==='boolean'){
+      if(input.value!==undefined && existing.kind==='keyword' && !existing.builtin){
+        const label=keyword(input.value);
+        db.prepare('UPDATE rules SET label=?,target=?,priority=?,chatScope=?,enabled=? WHERE id=?')
+          .run(label,label.toLowerCase(),priority,chatScope,Number(input.enabled),id);
+        return;
+      }
       db.prepare('UPDATE rules SET priority=?,chatScope=?,enabled=? WHERE id=?')
         .run(priority,chatScope,Number(input.enabled),id);
       return;
@@ -34,9 +46,9 @@ export function openRules(path,secret){
     if(action!=='add'||list().filter(r=>r.kind===kind).length>=100) throw Error('Invalid rule');
     let target,label;
     const value=typeof input.value==='string'?input.value.trim():'';
-    if(kind==='keyword' && value.length<=64 && /[\p{L}\p{N}]/u.test(value) && !/\p{C}/u.test(value)){
-      target=value.toLowerCase();
-      label=value;
+    if(kind==='keyword'){
+      label=keyword(value);
+      target=label.toLowerCase();
     } else if(kind==='contact'){
       if(recent.has(value)){
         target=value;

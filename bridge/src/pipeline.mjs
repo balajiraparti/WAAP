@@ -16,7 +16,7 @@ export async function classify(secret, event, detector) {
   const result = await res.json();
   if (result.messageId !== event.messageId || !['none','normal','critical'].includes(result.severity) ||
       typeof result.category !== 'string' ||
-      (result.severity === 'none' ? result.alert !== null : !result.alert?.startsWith('(WAAA) ['))) {
+      (result.severity === 'none' ? result.alert !== null : !result.alert?.startsWith('(Pingmark) ['))) {
     throw new Error('Unexpected workflow response');
   }
   return result;
@@ -45,7 +45,7 @@ export function createPipeline(decide, publish, current, memory) {
       try {
         // Restore only at the self-chat sink, never in n8n output or the portal.
         const text = original===undefined ? result.alert :
-          '(WAAA) ['+result.severity.toUpperCase()+' · '+result.category+'] '+original;
+          '(Pingmark) ['+result.severity.toUpperCase()+' · '+result.category+'] '+original;
         const ack = await socket.sendMessage(selfJid(socket.user.id), { text,linkPreview:null });
         if (ack?.key?.id) delivery.status = 'Submitted to self';
       } catch { /* Never repeat an uncertain send. */ }
@@ -72,7 +72,7 @@ export function createPipeline(decide, publish, current, memory) {
       pending=pending.then(()=>{
         if(!current(socket)) return;
         return deliver({chat:group?'Group':'Direct',sender:'***',text,demo:false,time:Date.now()},
-          {category:'Deletion',severity:'normal',classifier:'Local',alert:'(WAAA) [NORMAL · Deletion] '+text},socket);
+          {category:'Deletion',severity:'normal',classifier:'Local',alert:'(Pingmark) [NORMAL · Deletion] '+text},socket);
       });
     }
     return pending;
@@ -102,7 +102,7 @@ export function createPipeline(decide, publish, current, memory) {
         continue;
       }
       const [event] = read({ type: 'notify', messages: [item] });
-      if (!event || event.body.startsWith('(WAAA)')) continue;
+      if (!event || /^\((?:Pingmark|WAAA)\)/i.test(event.body)) continue;
       const ref=memory && event.isGroup && (event.isMuted||event.isArchived) && !protect(event.body).blocked
         ? memory.ref(chatId,event.senderId) : undefined;
       remember(key,{ref,time:Date.now()});

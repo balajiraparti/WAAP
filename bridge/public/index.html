@@ -1,48 +1,19 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WAAP · Message monitor</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
-<body><header><nav><b><i>↯</i> WAAP</b><span>Local workspace</span><a href="#monitor">Monitor</a><a href="#rules">Alert rules</a><a href="http://localhost:5678" target="_blank" rel="noopener">Open n8n ↗</a></nav></header>
-<main><div id="monitor"><div class="heading"><div><small>PERSONAL ALERTS</small><h1>Message monitor</h1></div><div class="pill" id="health">Checking n8n…</div></div>
-<div class="layout"><aside><section><div class="bar"><h2>WhatsApp</h2><span id="status" class="pill">Offline</span></div>
-<div id="frame"><svg viewBox="0 0 100 100" width="114" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" aria-hidden="true">
-<path d="M9 29V13Q9 9 13 9H29M71 9H87Q91 9 91 13V29M91 71V87Q91 91 87 91H71M29 91H13Q9 91 9 87V71"/>
-<path d="M24 24h19v19H24zM57 24h19v19H57zM24 57h19v19H24zM56 55h11v11H55v11M76 55v8M67 76h10V71"/><path stroke="#08a87c" d="M3 50H97"/></svg>
-<img id="qr" alt="WhatsApp linked device QR" hidden></div>
-<p id="hint">Connect a test account to monitor new texts and send alerts to Message Yourself.</p>
-<button id="link" disabled>Connect WhatsApp</button>
-<p class="note">Baileys is unofficial. Pairing can lead to account restrictions. Use a test number and keep the QR private.</p></section>
-<section><h2>Alert destination</h2><div class="dest"><i>↳</i><div><strong>Message Yourself</strong><p>Linked account only</p></div></div></section>
-<section><h2>Alert rules</h2><p>Manage keywords, priority contacts and learned preferences.</p><a class="manage" href="#rules">Manage rules →</a></section></aside>
-<article><section><div class="bar"><h2>Test the workflow</h2><small>PREVIEW ONLY</small></div>
-<p>FreeModel’s GPT-6 Luna classifies eligible text after local PII masking. Detection can miss details. Only live self-chat alerts include the original text. Use fictional details here. Only live alerts go to WhatsApp.</p>
-<form><input aria-label="Test message" placeholder="Type a test message…" maxlength="500" required><button>Run test →</button></form>
-<div class="chips"><button>Deadline tomorrow</button><button>Interview today</button><button>No deadline</button></div><p role="alert" id="error"></p></section>
-<section class="feed"><div class="bar"><h2>Activity <span id="count">0</span></h2><button id="clear">Clear</button></div>
-<div class="tabs"><button class="selected">All messages</button><button>Alerts</button><button>Live only</button></div>
-<div id="rows" aria-live="polite"></div></section></article></div>
-</div>
-<div id="settings" hidden>
-<div class="heading"><div><small>MESSAGE YOURSELF</small><h1>Alert rules</h1></div><a class="manage" href="#monitor">← Test on monitor</a></div>
-<div class="layout"><aside>
-<section class="menu" aria-label="Rule types">
-<a href="#rules">Keywords <span id="nk"></span></a>
-<a href="#contacts">Priority contacts <span id="nc"></span></a>
-<a href="#learned">Learned preferences <span id="nl"></span></a>
-</section>
-<section><small>HOW PRIORITY WORKS</small>
-<p><b class="normal">Normal</b> sets the usual alert priority. <b class="critical">Critical</b> gives it the highest priority.</p>
-<p>Rules set a minimum. GPT and urgent events can raise it. Pausing a rule leaves other matches and AI classification active.</p>
-<p class="note">Privacy blocks always come first. Manual rules apply to this portal across linked accounts.</p></section>
-</aside>
-<article>
-<section><h2 id="ruleTitle"></h2><p id="ruleHint"></p>
-<form id="create" autocomplete="off">
-<label id="recentLabel">Recent sender<select id="recent"></select></label>
-<label id="valueLabel"><span id="valueTitle"></span><input id="value" required maxlength="64"></label>
-<label>Minimum priority<select id="level"></select></label>
-<label>Apply in<select id="scope"></select></label>
-<button>Add rule</button></form>
-<p id="feedback" role="status"></p></section>
-<section><div class="bar"><h2 id="listTitle">Saved rules</h2><small id="total"></small></div><div id="ruleList"></div></section>
-</article></div></div>
-<footer>Local session · Last 50 events in memory · Text messages only</footer></main></body></html>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20width%3D%2216%22%20height%3D%2216%22%3E%3Ctitle%3EPingmark%3C%2Ftitle%3E%3Cpath%20fill%3D%22%232449C3%22%20d%3D%22M1%201H3V5L6%208L3%2011V15H1Z%20M5%202H14V4H5Z%20M7%206H15V10H7L9%208Z%20M5%2012H12V14H5Z%22%2F%3E%3C%2Fsvg%3E"><title>Pingmark · Message monitor</title>
+<link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+<body>
+<header><nav><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="160" height="32" viewBox="0 0 240 48" role="img" aria-label="Pingmark">
+<title>Pingmark</title>
+<g fill="#2449C3"><path d="M3 4H10V15L19 24L10 33V44H3Z"/><path d="M16 6H42V12H16Z M20 19H45V29H20L25 24Z M16 36H35V42H16Z"/></g>
+<g fill="#18233A" fill-rule="evenodd">
+<path d="M56 37V8H68C82 8 82 28 68 28H62V37ZM62 13V23H67.5C74 23 74 13 67.5 13Z"/>
+<circle cx="84" cy="10" r="3.3" fill="#2449C3"/>
+<path d="M81 16H87V37H81Z M91 16H96.5V19Q99 15.5 103 15.5Q111 15.5 111 24V37H105V25Q105 20.5 101.5 20.5Q97 20.5 97 26V37H91Z"/>
+<path d="M130 16H135.5V36Q135.5 46 124 46Q118 46 114.5 43L117 39Q120 41.3 124 41.3Q130 41.3 130 36V34Q128 37 123 37C110 37 110 15.5 123 15.5Q127.5 15.5 130 18.5ZM124.7 20.4C117.6 20.4 117.6 32.1 124.7 32.1C131.8 32.1 131.8 20.4 124.7 20.4Z"/>
+<path d="M140 16H145.5V19C148 14.5 155 14 158 19C163 12.5 173 15 173 24V37H167.3V24.5C167.3 18.5 159.5 19.5 159.5 25.5V37H153.7V24.5C153.7 18.5 145.8 19.5 145.8 25.5V37H140Z"/>
+<path d="M176 18.5Q180 15.5 186 15.5Q195 15.5 195 24V37H189.6V34.5C185 40 175.5 38 175.5 31C175.5 25.5 180 24 186 24H189.5C189.5 19 184 18.8 178 22ZM189.5 28H185.5C179 28 180.5 33.5 184.5 33.5Q189.5 33.5 189.5 28Z"/>
+<path d="M199 16H204.5V20Q206.5 15.5 212 15.5V21.5Q205 21 205 28V37H199Z"/>
+<path transform="translate(3 0)" d="M212 7H218V24L225 16H232L224 25L233 37H226L220 29L218 31V37H212Z"/>
+</g></svg></div><button data-go="0">Monitor</button><button data-go="1">Alert rules</button><button data-go="2">Connection</button><small class="push status"></small></nav></header>
+<main></main>
+<footer><span id="health">Checking local services…</span><a href="http://localhost:5678" target="_blank" rel="noopener">Open n8n ↗</a></footer>
+</body></html>

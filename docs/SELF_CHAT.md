@@ -22,7 +22,7 @@ Registration for this prototype means linking one WhatsApp test account under yo
    npm run test-self
    ```
 
-6. Observe the lock screen before opening WhatsApp. Then check Message Yourself for exactly one `(WAAA) [TEST]` message. The command submits one fixed message. It accepts neither recipient nor custom text. If the outcome is unknown, check the chat before running it again.
+6. Observe the lock screen before opening WhatsApp. Then check Message Yourself for exactly one `(Pingmark) [TEST]` message. The command submits one fixed message. It accepts neither recipient nor custom text. If the outcome is unknown, check the chat before running it again.
 
 | Check | Record on the phone |
 |---|---|

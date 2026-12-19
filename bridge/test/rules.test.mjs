@@ -31,6 +31,9 @@ test('manual rules persist, reject duplicates and invalid values, update and pau
     assert.equal(keywords.find(k=>k.pattern==='meeting').enabled,false);
     assert.equal(keywords.find(k=>k.pattern==='Lab check').priority,'critical');
     const rule=saved.list().find(r=>r.label==='Lab check');
+    saved.change({...rule,action:'update',value:'Lab review'});
+    assert.equal(saved.list().find(r=>r.id===rule.id).label,'Lab review');
+    assert.throws(()=>saved.change({...rule,action:'update',value:'deadline'}));
     saved.change({action:'remove',id:rule.id});
     assert.equal(saved.list().length,4);
   }finally{saved.close()}

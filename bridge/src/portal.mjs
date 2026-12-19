@@ -19,6 +19,7 @@ const host = '127.0.0.1:8787';
 const state = { connection: 'Offline', qr: '', workflow: 'Checking', rows: [] };
 let memory, socket, storage, generation = 0;
 function publish(row) {
+  row.id=crypto.randomUUID();
   state.rows.unshift(row);
   state.rows.length = Math.min(50, state.rows.length);
 }
@@ -148,9 +149,9 @@ createServer(async (req,res) => {
         if (input.length > 500) return finish(413);
       }
       if (!input.trim()) return finish(400);
-      try { publish(await sample(input)); state.workflow = 'Connected'; }
+      try { const row=await sample(input); publish(row); state.workflow='Connected'; return finish(200,{ok:true,row}); }
       catch { state.workflow = 'Unavailable'; return finish(502); }
     } else return finish(404);
     finish(200,{ok:true});
   } catch { finish(500); }
-}).listen(8787,'127.0.0.1',()=>console.log('WAAP http://'+host));
+}).listen(8787,'127.0.0.1',()=>console.log('Pingmark http://'+host));

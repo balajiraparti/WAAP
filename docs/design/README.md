@@ -6,7 +6,7 @@
 
 Import the [outlined wordmark and symbol](pingmark.svg), [48px symbol](pingmark-icon.svg) or [16px favicon](pingmark-16.svg) into Figma. Use the lockup at 160 × 32 on desktop and 140 × 28 on phones. Keep one spine width clear on all sides. The symbol and i dot use #2449C3, the lettering #18233A. Use the simplified favicon for tight spaces.
 
-This is a naming proposal for review. Trademark and domain availability are unchecked. The project, live portal and alert prefix keep their existing names.
+Pingmark is the portal brand and self-chat prefix. Internal WAAP identifiers remain stable. Trademark and domain availability are unchecked.
 
 ## Selected prototype
 
@@ -31,7 +31,7 @@ Open [the comparison](compare.html) locally. Switch between directions, pick the
 
 Start with Margin for frequent checks. It gives the most space to what happened and when. Use Relay if troubleshooting the workflow is the primary task. Choose Index if changing rules while reading messages matters most.
 
-The combined prototype above is awaiting review before integration. All examples below use fictional information.
+The combined design is now integrated into the live portal. All examples below use fictional information.
 
 # WAAP / Margin
 
