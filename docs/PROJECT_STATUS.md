@@ -209,3 +209,7 @@ Installed the Guardrails PII GLiNER recognizer on the project drive and verified
 ## 2026-12-19 M23 Portal rules and GPT classification
 
 Added persistent keyword and priority contact controls, chat scopes, severity floors and learned preference management. Switched the masked classifier to FreeModel gpt-6-luna while the newer free alias was listed under maintenance. Verified the live masked preview, SQLite migration, contact aliases, scopes and desktop and mobile portal checks with synthetic data. Manual rules are shared on this PC, learned settings require their linked account. No live phone messages were sent. Next verify sender selection and preference changes with a linked test account.
+
+## 2026-12-19 M24 Portal design review
+
+Prepared Margin, Relay and Index in a private Stitch study and a separate offline design comparison. Confirmed three guide titles in Brave and exercised 15 fictional combinations in a script check. Browser controls did not permit opening the standalone local file for visual verification. No live UI or workflow changes. Next choose a direction for a full interface prototype.

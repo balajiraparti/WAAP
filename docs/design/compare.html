@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAAP · Three design directions</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",sans-serif;background:#eaeae7;color:#212427}
+header,nav,.line,.spec,.samples,.row,.route,.guide{display:flex;align-items:center;gap:20px}
+header,main{width:min(1420px,94%);margin:auto}header{min-height:88px;justify-content:space-between;flex-wrap:wrap;padding:12px 0}
+header strong{font-size:17px;letter-spacing:-.5px}small{font-size:13px;color:var(--muted,#53585d)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;padding:8px 16px;font-weight:500}
+button:focus-visible{outline:3px solid #cd721f;outline-offset:2px}
+header button{border-radius:5px}header button[aria-pressed=true]{background:#23272a;color:white}
+header button:hover:not([aria-pressed=true]){background:#dcdeda}
+main{display:grid;grid-template-columns:minmax(0,1fr) 316px;background:white;border:1px solid #cfd1d1;min-height:640px}
+article{background:var(--bg);color:var(--ink);padding:0 clamp(20px,3.5vw,64px) 40px;min-width:0}
+aside{padding:28px 24px;border-left:1px solid #d7d7d3}
+aside h1{font-size:30px;letter-spacing:-1px;margin:0}aside p{font-size:14px;margin:4px 0 16px;color:#474d52}
+aside b{font-size:14px}details{border-top:1px solid #e5e5e3;padding:10px 0;font-size:14px}
+summary{cursor:pointer;font-weight:600}details p{margin:8px 0 4px}
+.samples{gap:6px;margin:12px 0 20px}.samples div{flex:1;text-align:center;font:11px Consolas,monospace}
+.samples i{display:block;height:36px;margin-bottom:6px;border:1px solid #0001}
+nav{border-bottom:1px solid var(--rule);min-height:76px;font-size:14px}nav strong{font-size:20px;letter-spacing:-1px;margin-right:12px}
+nav b,.accent,.chosen time{color:var(--accent)}nav small,.end{margin-left:auto}
+nav small:before{content:"";display:inline-block;background:currentColor;width:7px;height:7px;margin-right:8px;border-radius:50%}
+.line{margin:32px 0 24px;justify-content:space-between}h2,h3,p{margin:0}
+h2{font:500 30px/1.15 var(--display);letter-spacing:-.8px}
+.row{width:100%;text-align:left;font-weight:400;border-top:1px solid var(--rule);padding:16px 0;position:relative}
+.row:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.row span{display:block;min-width:0}.row small{display:block;margin-top:4px}
+.row strong{font-weight:600}.row time{font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted)}
+.output{font-size:13px;color:var(--muted);margin-left:auto;text-align:right}
+.guide{width:min(1420px,94%);margin:16px auto 28px;justify-content:space-between;flex-wrap:wrap;color:#54585c;font-size:13px}
+#replay{border:1px solid #bfc4c3}
+.margin nav{border-color:var(--ink)}.margin nav strong{font: bold 25px Georgia}
+.margin h2{font:36px/40px Georgia}.margin .line{margin:40px 0 28px}
+.margin .row{padding:20px 0;gap:28px;align-items:baseline}
+.margin .row strong{font:22px/28px Georgia}
+.margin .row time{width:72px;text-align:right;flex-shrink:0}
+.margin .row.chosen:before{content:"";position:absolute;left:0;width:3px;background:var(--accent);inset-block:20px;animation:mark 180ms ease-out;transform-origin:top}
+.margin .row.chosen strong{font-size:28px;line-height:34px}
+.margin .row.chosen small{margin-top:12px}
+.margin .row.chosen .output{color:var(--accent)}
+@keyframes mark{from{transform:scaleY(0)}}
+.relay nav strong{font-family:Consolas;letter-spacing:0}.relay h2{font-size:26px}
+.relay time,.relay .output,.route,.relay nav small{font:13px Consolas,monospace}
+.relay .row{padding:12px;min-height:60px}.relay .row.chosen{background:#202b2b;box-shadow:inset 3px 0 var(--accent)}
+.relay .row small{display:none}.relay .row strong{font-weight:500}
+.route{padding:20px 0 24px;gap:0}
+.route span{position:relative;flex:1;color:var(--accent);padding-top:20px}
+.route span:before{content:"";height:1px;position:absolute;top:3px;width:100%;background:var(--accent)}
+.route span:last-child:before{display:none}.route span:last-child{flex:0 0 auto}
+.route span:after{content:"";position:absolute;top:0;left:0;width:8px;height:8px;background:var(--accent);animation:step 120ms ease-out backwards;animation-delay:calc(var(--i)*120ms)}
+@keyframes step{from{transform:translateX(-16px);opacity:0}}
+.relay .trace{margin:16px 0 28px;padding:16px 20px 0;background:#202629;border-radius:4px}
+.index .split{display:grid;grid-template-columns:56% 44%;background:white;border:1px solid var(--rule);border-radius:8px}
+.index .row{padding:16px;gap:12px}.index .row:first-child{border:none}.index .row strong{font-size:16px}
+.index .row.chosen{background:#e8efff;color:var(--accent)}
+.index .chosen:after{position:absolute;content:"";right:-9px;top:calc(50% - 10px);border-block:10px solid transparent;border-left:10px solid var(--accent);animation:slide 160ms ease-out}
+@keyframes slide{from{transform:translateX(-8px);opacity:0}}
+.inspect{border-left:1px solid var(--rule);padding:24px;animation:fade 100ms ease-out}
+.inspect h3{font:22px var(--display);margin:8px 0 20px}.inspect p{margin:16px 0;border-top:1px solid var(--rule);padding-top:12px}
+.inspect b{display:block;font-weight:500}.index nav strong{color:var(--accent)}
+@keyframes fade{from{opacity:.4}}
+@media(max-width:1120px){main{grid-template-columns:1fr}aside{border:0;border-top:1px solid #ccc}.samples{max-width:360px}}
+@media(max-width:760px){.index .split{display:block}.inspect{border:0;border-top:1px solid var(--rule)}.index .chosen:after{right:8px}.index .row{padding-right:24px}}
+@media(max-width:680px){header{gap:8px}header button{padding:6px 8px;font-size:14px}header strong{width:100%}article{padding:0 16px 24px}nav{gap:12px;flex-wrap:wrap;padding:12px 0}nav small{width:100%}.line{flex-wrap:wrap;gap:8px;margin:24px 0 16px}.margin .row,.relay .row{display:block;padding:12px 16px}.margin .row time{width:auto}.row .output{text-align:left;margin:8px 0 0}.route{display:grid;gap:12px}.route span{padding:0 0 0 20px}.route span:before{width:1px;height:28px;left:3px}.route span:after{top:4px}.guide{gap:4px}.margin .row.chosen strong{font-size:23px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}}
+</style>
+<header><strong>WAAP / Design study</strong><div id="modes"><button>1 · Margin</button><button>2 · Relay</button><button>3 · Index</button></div><button id="replay">Replay motion</button></header>
+<main><article></article><aside></aside></main>
+<div class="guide"><span>Fictional activity · Select an event to compare how each view handles it.</span><span>Review only · No connection to WhatsApp or n8n</span></div>
+<script>
+const styles=[["Margin","Faster reading","Quiet, printed, precise","A morning paper with a narrow time column. Use a single continuous sheet and thin rules. Give the latest urgent item a generous two-line headline.","A short red line in the margin marks a critical entry. Keep subdued entries on the same baseline.","Georgia","Segoe UI","#FAF8F2","#1F2421","#AC3326","#64645E","#DFDCD2","Use a 36/40 regular serif title and 22/28 event headings. Keep controls in 14/20 Segoe UI. Align 13px tabular times right in an 84px gutter.","Set the reading width to 880px. Use 24px between entries and 8px between headline and status. Use square corners and no shadows.","Place the matched word in the margin on the next line. Expand the rule directly underneath for priority and scope changes.","Draw the margin stroke downward over 180ms once on arrival. Leave the text stationary.","Keep the time above the title under 680px. Retain the margin mark and use 16px page padding.","Best for quick daily checks. The airier rows fit fewer events."],["Relay","Follow each decision","Technical, exact, restrained","A dark instrument panel for a night shift. Align events in a narrow table under a horizontal path from receipt to submission.","A small square travels between the actual processing stages once. A blocked event ends at the privacy check.","Segoe UI","Consolas","#14191B","#EEF4F1","#79E1B4","#A3B3B1","#354043","Use a 26/32 medium sans title and 15/20 event labels. Reserve 13/20 Consolas for times, masked codes and stage labels.","Use a 1040px maximum, 24px gutters, 56px rows, 4px radii. Group rows by time. Never show made-up performance data.","Selecting an entry exposes its route. Separate local checks, masked inference and self-chat submission. Route changes belong in Rules.","Advance the square in 120ms per completed stage. Stop on failure. No idle animation or glow.","Under 680px, stack the route steps vertically and move disposition under the event label.","Best for diagnosing missing alerts. More technical detail to scan."],["Index","Tune the rules","Geometric, crisp, direct","A desk of blue index dividers. Pair an inbox on the left with a single rule inspector on the right.","The selected row has a small blue cut-out tab that points to its rule. Keep this shape exclusive to selection.","Trebuchet MS","Segoe UI","#F5F7FB","#18233A","#2449C3","#54617A","#D5DDEB","Use 30/36 Trebuchet MS for the title and 16/24 Segoe UI for events. Keep secondary labels at 13/20.","Use a 1040px max, a 56/44 split, 24px padding, 8px control radii. Draw one divider between panes.","Select an event to inspect its source, scope and minimum priority. Use explicit Save and Cancel for edits, with a preview of the affected rule.","Slide the tab into position over 160ms. Swap the inspector text in a 100ms fade. Keep the list fixed.","At 760px collapse to the list. Open rule details as a full-width view with Back and preserved scroll position.","Best for frequent rule changes. Narrow screens need a second view."]];
+const events=[
+['09:42','Interview starts in 20 minutes','Critical','Submitted to self','Interview','All chats','Time check'],
+['09:37','Application deadline tomorrow','Normal','Submitted to self','Deadline','All chats','Keyword'],
+['09:31','Meeting moved to Friday','Normal','Preview only','Meeting','Groups','Test'],
+['09:18','Sensitive message blocked','Blocked','Kept local','Privacy check','All chats','Privacy'],
+['09:04','No deadline this week','Routine','No alert','Negated keyword','All chats','Suppression']];
+let mode=0,selected=0;
+const art=document.querySelector('article'),aside=document.querySelector('aside');
+function show(i){
+mode=i;
+const [name,goal,character,world,signature,display,body,bg,ink,accent,muted,rule,type,layout,action,motion,mobile,trade]=styles[i];
+document.querySelectorAll('#modes button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+art.className=name.toLowerCase();
+Object.entries({bg,ink,accent,muted,rule,display}).forEach(([k,v])=>art.style.setProperty('--'+k,v));
+aside.innerHTML='<small>Direction 0'+(i+1)+' / 03</small><h1>'+name+'</h1><b>'+goal+'</b><p>'+world+'</p><div class="samples">'+[bg,ink,accent,muted].map(c=>'<div><i style="background:'+c+'"></i>'+c+'</div>').join('')+'</div><b>Signature</b><p>'+signature+'</p><b>Motion</b><p>'+motion+'</p>'+[['Type and spacing',type+' '+layout],['Rules and mobile',action+' '+mobile],['Trade-off',trade]].map(([k,v])=>'<details><summary>'+k+'</summary><p>'+v+'</p></details>').join('');
+draw();
+}
+function draw(){
+const e=events[selected], i=mode;
+const stages=[['Received','Checked','Critical','Submitted'],['Received','Masked','Classified','Submitted'],['Test','Masked','Classified','Preview'],['Received','Privacy block'],['Received','Negation','No alert']][selected];
+const trace='<div class="trace"><small>'+e[0]+' / '+e[1]+'</small><div class="route">'+stages.map((s,k)=>'<span style="--i:'+k+'">'+s+'</span>').join('')+'</div></div>';
+const list=events.map(([t,title,p,s,key,scope,why],k)=>'<button class="row '+(k===selected?'chosen':'')+'" aria-pressed="'+(k===selected)+'"><time>'+t+'</time><span><strong>'+title+'</strong><small>'+(i===2?p+' · '+s:why+' · '+s+(k===selected?' · '+scope:''))+'</small></span>'+(i===2?'':'<span class="output">'+p+'</span>')+'</button>').join('');
+const inspect='<div class="inspect"><small class="accent">'+e[6]+'</small><h3>'+e[4]+'</h3>'+[['Applies in',e[5]],['Decision',e[2]],['Outcome',e[3]]].map(([k,v])=>'<p><small>'+k+'</small><b>'+v+'</b></p>').join('')+'</div>';
+art.innerHTML='<nav><strong>WAAP</strong><b>Monitor</b><span>Alert rules</span><small>WhatsApp connected</small></nav><div class="line"><h2>'+['Today’s activity','Message path','Activity & rules'][i]+'</h2><small>5 events · 1 preview</small></div>'+(i===1?trace:'')+(i===2?'<div class="split"><div>'+list+'</div>'+inspect+'</div>':list);
+art.querySelectorAll('button').forEach((b,k)=>b.onclick=()=>{selected=k;draw();art.querySelectorAll('button')[k].focus({preventScroll:true})});
+}
+document.querySelectorAll('#modes button').forEach((b,i)=>b.onclick=()=>show(i));
+document.querySelector('#replay').onclick=draw;
+show(0);
+</script></html>
