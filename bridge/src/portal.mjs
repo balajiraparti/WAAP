@@ -1,3 +1,4 @@
+import { protect } from './privacy.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -79,7 +80,7 @@ async function sample(body) {
     senderId: 'demo', senderName: 'Demo sender', isFromMe: false, mediaType: 'none',
     body, timestamp: new Date().toISOString() };
   const result = await decide(event);
-  return { ...result, demo:true, text:body, time: Date.now(), chat:event.chatName,
+  return { ...result, demo:true, text:protect(body).body, time: Date.now(), chat:event.chatName,
     sender:event.senderName, status:result.alert ? 'Preview only' : 'No alert' };
 }
 async function check() {

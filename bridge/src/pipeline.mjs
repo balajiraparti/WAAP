@@ -1,3 +1,4 @@
+import { protect } from './privacy.mjs';
 import { createReader } from './incoming.mjs';
 import { selfJid } from './session.mjs';
 
@@ -5,7 +6,7 @@ export async function classify(secret, event) {
   const res = await fetch('http://127.0.0.1:5678/webhook/waap-portal', {
     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
     headers: { 'content-type': 'application/json', 'x-waaa-secret': secret },
-    body: JSON.stringify(event),
+    body: JSON.stringify({...event,chatName:undefined,senderName:undefined,chatId:undefined}),
   });
   if (!res.ok) throw new Error('Webhook failed: ' + res.status);
   const result = await res.json();
@@ -49,12 +50,12 @@ export function createPipeline(decide, publish, current) {
       if (seen.size > 2000) seen.delete(seen.values().next().value);
       pending = pending.then(async () => {
         if (!current(socket)) return;
-        const row = { time: Date.now(), chat: event.chatName, sender: event.senderName,
-          text: event.body.slice(0,300), demo: false };
+        const row = { time: Date.now(), chat: event.isGroup?'Group':'Direct', sender: '***',
+          text: protect(event.body).body.slice(0,300), demo: false };
         try {
           const result = await decide(event);
           if (!current(socket)) return;
-          const delivery = { ...row, ...result, status: 'No alert' };
+          const delivery = { ...row, ...result, messageId:undefined, status: 'No alert' };
           if (result.alert) {
             delivery.status = 'Send unconfirmed';
             try {

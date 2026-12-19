@@ -52,7 +52,7 @@ test('local n8n integration with simulated phone', {skip:process.env.WAAP_INTEGR
   const {socket,pipe,rows,sends} = fixture(e=>classify(secret,e));
   const messages = ['Submit your application by the deadline tomorrow','Your interview starts in five minutes. Join now!','no deadline','hello'].map((text,i)=>incoming(text,String(i)));
   await pipe.accept({type:'notify',messages},socket);
-  assert.ok(rows.every(r=>r.classifier==='FreeModel'));
+  assert.ok(rows.every((r,i)=>r.classifier===(i===1?'Privacy gate':'FreeModel')));
   assert.deepEqual(rows.map(r=>r.severity),['normal','critical','none','none']);
   assert.equal(sends.length,2);
   assert.ok(sends.every(m=>m.to==='12025550104@s.whatsapp.net'));

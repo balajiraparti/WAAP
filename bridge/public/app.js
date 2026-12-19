@@ -49,10 +49,10 @@ async function refresh() {
     qr.hidden=!s.qr;
     if (s.qr && qr.src!==s.qr) qr.src=s.qr;
     if (!s.qr) qr.removeAttribute('src');
-    el('#hint').textContent=online ? 'All new direct and group texts are processed locally. Matching alerts go to your self-chat.' :
+    el('#hint').textContent=online ? 'All new direct and group texts pass through the privacy gate. Matching alerts go to your self-chat.' :
       s.qr ? 'On your phone, open WhatsApp → Linked devices → Link a device. Scan this code.' :
       s.connection==='Connecting' ? 'Opening WhatsApp connection…' :
-      'Pair a test account to process all incoming direct and group texts locally and send matching alerts to yourself.';
+      'Pair a test account to process all incoming direct and group texts through the privacy gate and send matching alerts to yourself.';
     el('#link').disabled=busy;
     el('#link').textContent=online?'Stop monitoring':connected?'Cancel pairing':'Connect WhatsApp';
     if (JSON.stringify(rows)!==JSON.stringify(s.rows)) {rows=s.rows;render();}
@@ -75,7 +75,7 @@ async function run(path,body='') {
 }
 el('#link').onclick=()=>run(connected?'stop':'connect');
 el('#clear').onclick=()=>run('clear');
-el('form').onsubmit=e=>{e.preventDefault();if(el('input').value.trim())run('demo',el('input').value);};
+el('form').onsubmit=e=>{e.preventDefault();if(el('input').value.trim())run('demo',el('input').value);el('input').value='';};
 document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{el('input').value=b.textContent;el('input').focus();});
 buttons.forEach((b,i)=>b.onclick=()=>{buttons[tab].classList.remove('selected');tab=i;b.classList.add('selected');render();});
 render();

@@ -24,7 +24,7 @@ test('semantic decision overrides keyword baseline, never uses generated text or
   assert.equal(result.severity,'critical');
   assert.ok(result.alert.endsWith(event.body));
   assert.equal(result.to,undefined);
-  assert.equal(run('{"severity":"none","category":"Promotion"}',{category:'Keyword',severity:'critical'}).alert,null);
+  assert.equal(run('{"severity":"none","category":"Promotion"}',{category:'Keyword',severity:'critical'}).severity,'critical');
 });
 test('VIP floor and invalid provider response preserve local priority', () => {
   const vip={category:'VIP',severity:'critical'};

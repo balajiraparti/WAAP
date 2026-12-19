@@ -189,3 +189,7 @@ Whenever any change is made to the WAAA project, update this file in the same wo
 3. **Section 3 (Inventory):** Update Data Table IDs, workflow IDs/publish status, code files, and `T-01`–`T-18` results.
 4. **Section 4.1 (History):** Append a dated changelog entry with exact verified counts/outputs.
 5. **Section 5 (Environment):** Record resolved credentials or remaining blockers.
+
+## 2026-12-19 M19 Privacy gate
+
+Installed local masking and credential blocking, keyword priority floors and relative urgency. Verified real local n8n with simulated phone, safe model calls, blocked secret and masked critical event. English vocabulary limits recall and cannot guarantee anonymity. Next add owner-controlled contact learning.
