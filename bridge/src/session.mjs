@@ -12,7 +12,7 @@ export function selfJid(id) {
   return jidNormalizedUser(id);
 }
 
-export const testText = '(Pingmark) [TEST] Self-chat check. Did your locked phone show a notification?';
+export const testText = '(Pingmark) [TEST] 🧪 Self-chat check. Did your locked phone show a notification?';
 
 export async function runSession(action, storage, {
   connect = makeWASocket, displayQR, timeoutMs = 150_000, signal,

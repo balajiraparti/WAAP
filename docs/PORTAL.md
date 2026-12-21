@@ -31,9 +31,9 @@ Health checks, explicit imminent matches, suppressed decisions, unavailable or b
 
 The portal retains conservative masked previews. For live alerts only, the bridge builds a (Pingmark) header from the validated decision and appends the original in-memory text directly at the Message Yourself send step. No lookup table, reversible encoding or model reconstruction is needed. This copies personal details into WhatsApp and potentially its linked devices and notification previews. Deletion notices never restore content. Keep the embedded privacy function in sync with the bridge test.
 
-The model supplies a category and severity only. Local code formats the masked preview, enforces contact and keyword minimum priority and restricts delivery to the linked owner. Invalid responses, provider errors and model requests exceeding the 30 second timeout use the existing local rules. Look for **FreeModel**, **FreeModel + VIP** or **Local fallback** in Activity. Model decisions can vary. The workflow does not schedule reminders.
+The model supplies a category and severity only. Local code formats the masked preview, enforces contact and keyword minimum priority and restricts delivery to the linked owner. If FreeModel fails, times out after 20 seconds or returns an invalid decision, n8n sends only the same masked text and fixed questions to NVIDIA Perplexity Decider v1.3. An urgency score of at least 0.8 means critical. Otherwise an action score of at least 0.5 means normal. Lower scores mean routine. Contact and keyword minimum priorities still apply. Missing or invalid scores, NVIDIA errors and its 11 second timeout fall back to local rules. Activity identifies FreeModel, NVIDIA or Local fallback. Model decisions can vary. The workflow does not schedule reminders.
 
-For first installation or key rotation, set `FREEMODEL_API_KEY` in the installing process before running the installer, then clear it. Reinstalling without the variable assumes the credential already exists. The installer binds the HTTP Header Auth credential **WAAP FreeModel** by ID. You can also rotate it in n8n Credentials using header name `Authorization` and value `Bearer <new key>`. Never put the key in workflow JSON.
+Set NVIDIA_API_KEY in the ignored .env file before running the installer to configure WAAP NVIDIA. An existing n8n credential is reused if omitted. Keep the file private. For FreeModel installation or key rotation, set `FREEMODEL_API_KEY` in the installing process before running the installer, then clear it. Reinstalling without the variable assumes the credential already exists. The installer binds the HTTP Header Auth credential **WAAP FreeModel** by ID. You can also rotate it in n8n Credentials using header name `Authorization` and value `Bearer <new key>`. Never put the key in workflow JSON.
 
 ## Startup
 
@@ -46,7 +46,7 @@ npm --prefix bridge run portal
 
 For a fresh install, first follow [local setup](LOCAL.md), install dependencies with `npm --prefix bridge ci --ignore-scripts`, then follow steps 1–2 of [table setup](../n8n/README.md). Run `./scripts/install-portal.ps1` once before starting the portal. This creates a private key file under ignored `.local`, imports a header credential and the portal classifier, publishes it and restarts n8n. Reinstalling replaces that workflow. Keep the key private and do not commit raw exports. The three legacy drafts are unnecessary.
 
-The optional integration check uses local n8n, real FreeModel requests and a simulated phone with deterministic masking fixtures. Test the real Python worker separately with .local/pii/Scripts/python bridge/test/check_pii.py or through a portal preview.
+The optional integration check uses local n8n, real FreeModel requests with possible NVIDIA fallback and a simulated phone with deterministic masking fixtures. Test the real Python worker separately with .local/pii/Scripts/python bridge/test/check_pii.py or through a portal preview.
 
 ```powershell
 $env:WAAP_INTEGRATION='1'
@@ -63,11 +63,17 @@ Open [Alert rules](http://127.0.0.1:8787/#rules) to manage the portal. Changes s
 
 Manual settings persist across connections and accounts in the ignored .local/rules.sqlite file. It stores keyword text, keyed contact hashes and masked labels. Protect the machine and the portal secret. Changing that secret breaks saved contact matching. Each type supports up to 100 entries including paused rules. All chats, groups, direct chats and muted or archived chats are supported. If rules overlap, the highest priority wins. Privacy blocks and local suppression checks still apply.
 
-FreeModel uses the gateway route **gpt-6-luna** with the existing credential. Only masked message text goes into the classifier request alongside fixed instructions. The manual rule list and sender IDs stay local. Model availability varies. A failure falls back to local decisions.
+FreeModel uses the gateway route **gpt-6.2-astra** with the existing credential. Only masked message text goes into the classifier request alongside fixed instructions. The manual rule list and sender IDs stay local. Model availability varies. NVIDIA is the secondary provider. Local decisions remain available if both providers fail.
 
 ## Learned priority contacts
 
-Three distinct live quoted owner replies within ten minutes of each corresponding incoming text in the same muted or archived group suggest that sender. Compare the group code in Activity with the suggestion. Approve once to apply the VIP floor in that group, or dismiss. Undo disables the priority and prevents repeated prompts. Evidence and decisions use keyed hashes scoped to the linked account in priorities.sqlite beside the local WhatsApp database. No names or message text are stored there. Changing the portal secret resets matching. Missing chat flags, missed sync events or reconnects can prevent evidence capture. No alert is automatically suppressed.
+Open [Alert rules → Learned](http://127.0.0.1:8787/#learned) with WhatsApp connected. **Learning Insights** refreshes about every two seconds. Each group code represents one sender in one group. Match the code to the Sender field in Activity.
+
+1. In a muted or archived group, use WhatsApp’s Reply action on a new text within ten minutes of Pingmark receiving it. The first qualifying reply shows **1/3**. Select the row to see how many more replies you need.
+2. Reply to two other messages from the same sender in that group. The ten-minute window applies separately to each message. Repeated quotes of one message count once. Previews, unquoted replies and blocked messages do not count.
+3. At **3/3**, open **Ready for review** to see why the sender was suggested. Choose Normal or Critical and approve to apply that minimum priority in this muted or archived group. Counts stop at three. A suggestion alone never changes alerts.
+
+Dismiss or undo to disable priority and prevent repeated prompts. **Forget** clears the count at any stage so learning can start again. Progress survives restarts. Evidence and decisions use keyed hashes scoped to the linked account in priorities.sqlite beside the local WhatsApp database. No names or message text are stored there. Changing the portal secret resets matching. Missing chat flags, missed sync events or reconnecting between a message and its reply can prevent evidence capture.
 
 ## Deletion notices
 

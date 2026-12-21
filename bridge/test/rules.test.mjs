@@ -59,6 +59,32 @@ test('recent senders, phone aliases and contact scopes use local identifiers',()
   }finally{store.close()}
 });
 
+test('partial insights persist per sender and group, exclude evidence and can be forgotten before approval',t=>{
+  const path=database(t);
+  const first=learning(path,'key','owner');
+  const ref=first.ref('group','sender');
+  first.observe(ref,'one');
+  first.observe(ref,'one');
+  first.close();
+  const a=learning(path,'key','owner'), b=learning(path,'key','other');
+  try {
+    assert.deepEqual(b.list(),[]);
+    assert.deepEqual(a.list().map(row=>({...row})),[{ref,state:'collecting',priority:'normal',replies:1}]);
+    const second=a.ref('other group','sender');
+    const third=a.ref('group','other sender');
+    a.observe(second,'two');
+    a.observe(third,'three');
+    a.observe(ref,'four');
+    assert.deepEqual(a.list().map(row=>row.replies).sort(),[1,1,2]);
+    assert.equal(a.change(ref,'dismissed'),false);
+    assert.equal(b.change(ref,'forget'),false);
+    assert.ok(a.change(ref,'forget'));
+    assert.equal(a.list().length,2);
+    a.observe(ref,'five');
+    assert.equal(a.list().find(row=>row.ref===ref).replies,1);
+  } finally { a.close(); b.close(); }
+});
+
 test('learned preference migration, priority changes, restoration, account separation and forgetting',t=>{
   const path=database(t);
   const old=new DatabaseSync(path);

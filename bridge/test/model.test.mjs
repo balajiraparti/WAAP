@@ -6,9 +6,11 @@ const { nodes } = JSON.parse(readFileSync(new URL('../../n8n/workflows/portal.js
 const params = name => nodes.find(n => n.name === name).parameters;
 const decide = new Function('$','$input',params('Validate decision and format self alert').jsCode);
 const event = { messageId:'abc', body:'Your call starts in ten minutes',modelText:'Your call with *** starts in ten minutes', chatName:'PRIVATE_GROUP', senderName:'PRIVATE_NAME' };
-function run(content, local = {category:'Routine',severity:'none'}) {
-  const $ = name => ({first:()=>({json:name==='Prepare local fallback'?local:{body:event}})});
-  return decide($,{first:()=>({json:{choices:[{message:{content}}]}})})[0].json;
+function run(content, local = {category:'Routine',severity:'none'}, secondary={}) {
+  const raw=typeof content==='object'?content:{statusCode:200,body:{choices:[{message:{content}}]}};
+  const primary=new Function('$input',params('Check FreeModel').jsCode)({first:()=>({json:raw})})[0].json;
+  const $ = name => ({first:()=>({json:name==='Prepare local fallback'?local:name==='Check FreeModel'?primary:{body:event}})});
+  return decide($,{first:()=>({json:primary.retry?secondary:primary})})[0].json;
 }
 
 test('FreeModel request forwards only text from the event', () => {
@@ -16,10 +18,30 @@ test('FreeModel request forwards only text from the event', () => {
   const isolated = new Function('$',params('Isolate masked text').jsCode)(()=>({first:()=>({json:{body:event}})}))[0].json;
   assert.deepEqual(isolated,{text:event.modelText});
   const payload = JSON.parse(new Function('$json','return '+expr.slice(3,-2).trim())(isolated));
-  assert.equal(payload.model,'gpt-6-luna');
+  assert.equal(payload.model,'gpt-6.2-astra');
   assert.ok(!('thinking' in payload));
   assert.deepEqual(payload.messages[1],{role:'user',content:event.modelText});
   assert.doesNotMatch(JSON.stringify(payload),/PRIVATE_/);
+});
+test('NVIDIA sees only isolated text and validated scores preserve priority floors',()=>{
+  const expr=params('NVIDIA Decider').jsonBody;
+  const payload=JSON.parse(new Function('$','return '+expr.slice(3,-2).trim())(name=>{
+    assert.equal(name,'Isolate masked text');
+    return {first:()=>({json:{text:event.modelText}})};
+  }));
+  assert.equal(payload.state,event.modelText);
+  assert.doesNotMatch(JSON.stringify(payload),/PRIVATE_|Your call starts/);
+  const outage={statusCode:503,body:{error:'PRIVATE_ERROR'}};
+  const scores=(alert,urgent)=>({statusCode:200,body:{answers:{alert:{type:'noul',noul:alert},urgent:{type:'noul',noul:urgent}}}});
+  const action=run(outage,undefined,scores(.96,.1));
+  assert.equal(action.classifier,'NVIDIA');
+  assert.equal(action.severity,'normal');
+  assert.doesNotMatch(JSON.stringify(action),/PRIVATE_ERROR/);
+  assert.equal(run('bad',undefined,scores(.99,.98)).severity,'critical');
+  assert.equal(run(outage,{category:'VIP',severity:'critical'},scores(.01,.01)).severity,'critical');
+  assert.equal(run(outage,undefined,scores('1',2)).classifier,'Local fallback');
+  assert.equal(run(outage,undefined,{statusCode:503}).classifier,'Local fallback');
+  assert.equal(run(outage,{skip:true,category:'Blocked',severity:'none'},scores(1,1)).alert,null);
 });
 test('semantic decision overrides keyword baseline, never uses generated text or routing', () => {
   const result=run('{"severity":"critical","category":"Meeting","alert":"fake","to":"other"}');

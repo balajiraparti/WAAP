@@ -2,6 +2,16 @@ import { WAMessageStubType, WAMessageStatus } from '@whiskeysockets/baileys';
 import { protect } from './privacy.mjs';
 import { createReader } from './incoming.mjs';
 import { selfJid } from './session.mjs';
+import { learningPolicy } from './learning.mjs';
+
+const icons = new Map(Object.entries({
+  Urgent:'🚨', Deadline:'⏳', Meeting:'📅', Interview:'💼', Cancellation:'❌',
+  VIP:'⭐', Keyword:'🔑', Action:'📋', Promotion:'🏷️', Routine:'💬', Deletion:'🗑️'
+}));
+
+function alertText({severity,category}, body, icon=icons.get(category) ?? '🔔') {
+  return '(Pingmark) ['+severity.toUpperCase()+' · '+category+'] '+icon+' '+body;
+}
 
 export async function classify(secret, event, detector) {
   const safe=protect(event.body);
@@ -19,6 +29,8 @@ export async function classify(secret, event, detector) {
       (result.severity === 'none' ? result.alert !== null : !result.alert?.startsWith('(Pingmark) ['))) {
     throw new Error('Unexpected workflow response');
   }
+  // Keep the workflow's masked body in previews, including its length limit.
+  if (result.alert) result.alert=alertText(result,result.alert.replace(/^\(Pingmark\) \[[^\]]+\] /,''));
   return result;
 }
 
@@ -44,8 +56,7 @@ export function createPipeline(decide, publish, current, memory) {
       delivery.status = 'Send unconfirmed';
       try {
         // Restore only at the self-chat sink, never in n8n output or the portal.
-        const text = original===undefined ? result.alert :
-          '(Pingmark) ['+result.severity.toUpperCase()+' · '+result.category+'] '+original;
+        const text = original===undefined ? result.alert : alertText(result,original);
         const ack = await socket.sendMessage(selfJid(socket.user.id), { text,linkPreview:null });
         if (ack?.key?.id) delivery.status = 'Submitted to self';
       } catch { /* Never repeat an uncertain send. */ }
@@ -71,8 +82,9 @@ export function createPipeline(decide, publish, current, memory) {
       const text=entry.own?'A group admin removed your message.':'A message marked read was deleted.';
       pending=pending.then(()=>{
         if(!current(socket)) return;
-        return deliver({chat:group?'Group':'Direct',sender:'***',text,demo:false,time:Date.now()},
-          {category:'Deletion',severity:'normal',classifier:'Local',alert:'(Pingmark) [NORMAL · Deletion] '+text},socket);
+        const result={category:'Deletion',severity:'normal',classifier:'Local'};
+        result.alert=alertText(result,text,entry.own?'🛡️':undefined);
+        return deliver({chat:group?'Group':'Direct',sender:'***',text,demo:false,time:Date.now()},result,socket);
       });
     }
     return pending;
@@ -95,7 +107,7 @@ export function createPipeline(decide, publish, current, memory) {
         const quoted=item.message?.extendedTextMessage?.contextInfo?.stanzaId;
         const original=quoted && seen.get(chatId+'/'+quoted);
         if (original) original.read=true;
-        if (original?.ref && Date.now()-original.time<=600000 && current(socket)) {
+        if (original?.ref && Date.now()-original.time<=learningPolicy.minutes*60000 && current(socket)) {
           memory.observe(original.ref,quoted);
         }
         remember(key,{own:true});

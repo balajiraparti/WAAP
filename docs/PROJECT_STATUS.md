@@ -241,3 +241,17 @@ All seven portal previews passed, covering four built-in keywords, a word bounda
 ## 2026-12-19 Learned sender identification fix
 
 Linked hashed sender identifiers per account and group when WhatsApp supplies both, preserving existing learned preferences across identifier order changes and restarts. Verified migration, isolation, forgetting and simulated pipeline delivery with automated tests. Separate existing preferences are not merged automatically. A sender's identifiers must first be observed together. Real phone delivery remains unverified and the portal must restart to load the fix. Next confirm a learned alert with a linked test account.
+
+## 2026-12-21 Learning Insights
+
+Added live per-sender reply counts, a suggestion explanation and the option to forget partial progress under Alert rules → Learned. The portal shares the same threshold and time window as the local learning logic. Verified scope, persistence, timing, duplicate handling and approval controls with automated tests. Simulated desktop and mobile checks passed after correcting test waits for saves and the mobile detail panel. Restarted the bridge, reconnected WhatsApp and verified the live tab. Missing group flags or reply events can prevent progress. Next verify the full sequence with three live group replies.
+
+All 36 offline bridge tests and eight triage tests passed. The optional local n8n integration with simulated phone failed its FreeModel classifier assertion on repeated runs. All five expected severity levels were returned through privacy checks and local fallback. A separate synthetic run through the live n8n workflow confirmed no alerts before approval and exactly one critical VIP self-chat submission to a simulated phone after approval. WhatsApp and n8n were connected and the detector was ready. Next investigate gateway availability through n8n and re-run the provider check.
+
+## 2026-12-21 Alert emoji
+
+Added one category emoji after the Pingmark header in portal previews and self-chat alerts, with distinct deletion and admin removal icons. Verified 37 offline bridge and eight triage tests, reconnected WhatsApp and checked a masked urgent preview. No real phone delivery test. The live n8n integration still failed the FreeModel classifier assertion. Kept Learning Insights staged and the emoji edits separate pending a passing provider check. Next verify the provider and phone delivery.
+
+## 2026-12-21 FreeModel recovery and NVIDIA fallback
+
+Confirmed HTTP 503 on GPT-6 Luna. The same credential returned a valid decision with GPT-6.2 Astra. Installed Astra plus a masked NVIDIA Decider fallback and retained local rules on provider failure. Verified the deployed primary with synthetic input and tested NVIDIA score handling, privacy and priority floors offline. NVIDIA returned HTTP 503 for unavailable safety screening, so live NVIDIA decisions remain unverified. Next recheck NVIDIA availability and test a linked phone alert. Publishing with the pending Learning Insights and emoji changes requires the original FreeModel integration check to pass.

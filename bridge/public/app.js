@@ -46,6 +46,7 @@ function pathFor(r){
   if(r.category==='Error')return [start,'Workflow failed'];
   const end=r.demo?'Preview':r.status==='Submitted to self'?'Submitted':r.status==='Send unconfirmed'?'Unconfirmed':'No alert';
   if(r.category==='Deletion')return [start,'Deletion',end];
+  if(r.classifier?.startsWith('NVIDIA'))return [start,'Masked','NVIDIA',end];
   if(r.classifier?.startsWith('FreeModel'))return [start,'Masked','GPT',end];
   return [start,r.classifier==='Local fallback'?'Fallback':'Local rules',end];
 }
@@ -79,18 +80,47 @@ const entries=()=>tab===2?state.contacts:state.rules.filter(r=>r.kind===(tab?'co
 const key=r=>r.id||r.ref;
 const label=r=>r.label||'Group code '+r.ref.slice(0,8);
 const currentRule=()=>selected===null?entries()[0]:entries().find(r=>key(r)===selected);
+function insights(rows,r){
+  const title='<h2>Learning Insights</h2>';
+  if(!linked())return '<div class="insights">'+title+'<p>Connect WhatsApp to see your reply patterns.</p>'+button('Connect WhatsApp','go','blue','connection')+'</div>';
+  if(!state.learning)return '<div class="insights">'+title+'<p>Restart the portal to load learning progress.</p></div>';
+  const {target,minutes}=state.learning;
+  const intro='<div class="insights">'+title+'<p>Use Reply on '+target+' different messages from one sender in the same muted or archived group. Reply within '+minutes+' minutes of each message.</p></div>';
+  if(!rows.length)return intro+'<div class="pad"><h3>Waiting for your first reply</h3><p class="quiet">Use Reply on a new WhatsApp text while connected. Test previews don’t count.</p></div>';
+  return intro+rows.map(v=>{
+    const status={collecting:'Learning',pending:'Ready for review',active:'Active · '+cap(v.priority),dismissed:'Dismissed'}[v.state];
+    const marks=Array.from({length:target},(_,i)=>i<v.replies?'<i class="filled"></i>':'<i></i>').join('');
+    return button('<span><b>'+esc(label(v))+'</b><small class="'+(v.state==='pending'?'blue':'')+'">'+status+'</small></span>'+
+      '<span class="tally"><span aria-hidden="true">'+marks+'</span>'+v.replies+'/'+target+' replies</span>',
+      'edit','row '+(v===r?'sel':''),key(v));
+  }).join('');
+}
+function reason(r){
+  const {target,minutes}=state.learning;
+  const left=target-r.replies;
+  const note={
+    collecting:'Quote '+left+' more '+(left===1?'message':'distinct messages')+' from this sender to unlock a suggestion.',
+    pending:'Approve to give this sender priority while the group is muted or archived.',
+    active:'Priority applies to new messages from this sender while this group is muted or archived.',
+    dismissed:'This preference is off. Restore it or forget the replies to start again.'
+  }[r.state];
+  return '<div class="reason"><strong>'+(left?'What counts':'Why this suggestion')+'</strong><p>You quoted '+
+    r.replies+(r.replies===1?' message':' different messages')+' from this sender in the same muted or archived group. You replied within '+minutes+
+    ' minutes each time.</p><p class="blue">'+note+'</p></div><p class="quiet">Match this code to the sender in Activity. Forget clears the reply count.</p>';
+}
 function editor(){
   const rows=entries(),r=currentRule(),learn=tab===2;
   if(r)selected=key(r);
-  const list=tabs(['Keywords','Contacts','Learned'],tab,'kind')+rows.map(v=>button(
-    '<span><b>'+esc(label(v))+'</b><small>'+scopes[v.chatScope||'muted_or_archived']+' · '+(learn?cap(v.state):v.enabled?'Active':'Paused')+'</small></span>'+
+  const list=learn?'<div id="insight-list">'+insights(rows,r)+'</div>':rows.map(v=>button(
+    '<span><b>'+esc(label(v))+'</b><small>'+scopes[v.chatScope]+' · '+(v.enabled?'Active':'Paused')+'</small></span>'+
     '<span class="level">'+cap(v.priority)+'</span>','edit','row '+(v===r?'sel':''),key(v))).join('');
-  const help=learn?(!linked()?'Connect WhatsApp to manage learned preferences.':'Three quick quoted replies to one sender in a muted or archived group can suggest a priority.'):
-    'No saved rules here. Choose Add rule to get started.';
-  const body=list+(rows.length?'':'<p class="pad">'+help+'</p>');
-  if(!r&&learn)return wrap(body,'<h3>Learned preferences</h3><p class="quiet">Suggestions only change your priorities after you approve them.</p>'+(!linked()?button('Connect WhatsApp','go','blue','connection'):''));
-  let panel='<small>'+(learn?'Learned preference':r?'Edit rule':'New rule')+'</small><h2>'+esc(r?label(r):tab?'Priority contact':'Keyword or phrase')+'</h2>';
-  if(learn)panel+='<p class="quiet">Check this group code in Activity. Forget removes the evidence and allows suggestions to restart.</p>';
+  const body=tabs(['Keywords','Contacts','Learned'],tab,'kind')+(list||'<p class="pad">No saved rules here. Choose Add rule to get started.</p>');
+  if(learn&&(!r||!state.learning))return wrap(body,'<h3>How suggestions work</h3><p class="quiet">Only you can approve a priority. Pingmark keeps a separate count for each sender in each group. Quoting the same message twice counts once.</p>');
+  let panel='<small>'+(learn?cap(r.state):r?'Edit rule':'New rule')+'</small><h2>'+esc(r?label(r):tab?'Priority contact':'Keyword or phrase')+'</h2>';
+  if(learn){
+    panel+=reason(r);
+    if(r.state==='collecting')return wrap(body,panel+'<div class="actions">'+button('Forget','remove','red')+'</div>');
+  }
   else if(!r&&tab)panel+='<label>Recent senders<select id="recent">'+options([['','Enter phone number'],...state.recent],'')+'</select></label>'+
     '<label>Phone with country code<input id="term" type="tel" autocomplete="off" maxlength="64" placeholder="+1 202 555 0103"></label><p class="quiet">If WhatsApp hides a number, choose the sender code from Activity.</p>';
   else if(!tab&&!r?.builtin)panel+='<label>Keyword or phrase<input id="term" maxlength="64" value="'+esc(r?.label||'')+'" placeholder="e.g. lab review"></label>';
@@ -107,15 +137,15 @@ function pairing(){
   const title=linked()?'WhatsApp connected':qr?'Link WhatsApp':state.connection;
   return wrap('<div class="pad"><h2>'+esc(title)+'</h2><p>Matching alerts go only to Message Yourself.</p>'+
     (qr?'<img class="qr" alt="Private WhatsApp pairing code" src="'+esc(qr)+'"><p>On your phone open Linked devices, choose Link a device and scan this code.</p>':'')+
-    '<p class="quiet notice">Baileys is unofficial. Linking can lead to account restrictions. Keep pairing codes private. Eligible masked text goes to FreeModel. Detection can miss private details.</p>'+
+    '<p class="quiet notice">Baileys is unofficial. Linking can lead to account restrictions. Keep pairing codes private. Eligible masked text goes to FreeModel and may go to NVIDIA on failure. Detection can miss private details.</p>'+
     '<div class="actions">'+button(linked()?'Stop monitoring':stopping()?'Cancel pairing':'Connect WhatsApp','connection','primary')+'</div>'+
     '<p class="quiet notice">Closing this tab leaves monitoring running. Stop monitoring clears activity and keeps your saved link.</p></div>',
-    '<h3>Local services</h3>'+facts({WhatsApp:state.connection,n8n:state.workflow,'PII detector':state.detector,Classifier:'FreeModel · GPT-6 Luna',Destination:'Message Yourself'})+
+    '<h3>Local services</h3>'+facts({WhatsApp:state.connection,n8n:state.workflow,'PII detector':state.detector,Classifier:'FreeModel · GPT-6.2 Astra → NVIDIA Decider → Local rules',Destination:'Message Yourself'})+
     '<p class="quiet">The portal masks previews. Live alerts include original text in your self-chat.</p>',true);
 }
 function testView(){
   return wrap('<div class="pad"><h3>Preview only</h3><label>Fictional message<textarea rows="4" maxlength="500" id="sample" placeholder="Type a test message"></textarea></label>'+
-    button('Run preview','test','primary')+'<p class="quiet notice">Tests use a muted sample group and the real workflow. FreeModel receives eligible masked text. Use fictional details only. Nothing is sent to WhatsApp.</p><div class="actions">'+
+    button('Run preview','test','primary')+'<p class="quiet notice">Tests use a muted sample group and the real workflow. FreeModel receives eligible masked text. NVIDIA may receive it if FreeModel fails. Use fictional details only. Nothing is sent to WhatsApp.</p><div class="actions">'+
     ['Urgent','Deadline','Blocked','Negation'].map((v,i)=>button(v,'preset','btn',i)).join('')+'</div></div>',
     result?inspect(result):'<h3>Waiting for a preview</h3><p class="quiet">Choose a sample or type a message to trace its decision.</p>',true);
 }
@@ -155,11 +185,16 @@ async function refresh(force=false){
     $('#health').textContent='n8n · '+state.workflow+'  /  PII · '+state.detector+'  /  Last 50 events';
     const changed=key=>JSON.stringify(previous[key])!==JSON.stringify(state[key]);
     const disconnected=previous.connection==='Connected'&&!linked();
-    if(page===1&&selected!=='new'&&!currentRule())selected=null;
+    const learning=page===1&&tab===2;
+    if(page===1&&selected!=='new'&&!currentRule()){selected=null;detail=false}
     if(disconnected){result=null;chosen=null;detail=false}
-    if(force||reconnect||disconnected||(page===0&&changed('rows'))||
+    if(learning&&!force&&!reconnect&&!disconnected&&changed('contacts')&&selected&&
+      JSON.stringify(currentRule())===JSON.stringify(previous.contacts.find(r=>r.ref===selected))){
+      // Keep an open priority picker intact while another sender makes progress.
+      $('#insight-list').innerHTML=insights(state.contacts,currentRule());
+    }else if(force||reconnect||disconnected||(page===0&&changed('rows'))||
       (page===2&&['connection','qr','detector','workflow'].some(changed))||
-      (page===1&&tab===2&&(changed('contacts')||changed('connection'))))render();
+      (learning&&(changed('contacts')||changed('connection')||changed('learning'))))render();
     else if(page===1&&$('#recent')&&changed('recent')){
       const picker=$('#recent');
       picker.innerHTML=options([['','Enter phone number'],...state.recent],picker.value);
@@ -177,7 +212,7 @@ async function refresh(force=false){
 async function save(action){
   const r=currentRule(),learn=tab===2,remove=action==='remove',toggle=action==='toggle';
   if(remove&&!confirm(learn?'Forget this preference and its evidence?':'Remove this rule?'))return;
-  const item={kind:learn?'learned':tab?'contact':'keyword',priority:$('#level').value};
+  const item={kind:learn?'learned':tab?'contact':'keyword',priority:$('#level')?.value};
   if(learn){
     item.ref=r.ref;
     item.action=remove?'forget':toggle?'dismissed':'active';

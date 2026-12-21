@@ -1,6 +1,6 @@
 import { openRules } from './rules.mjs';
 import { startDetector } from './detector.mjs';
-import { learning } from './learning.mjs';
+import { learning, learningPolicy } from './learning.mjs';
 import { protect } from './privacy.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, mkdirSync } from 'node:fs';
@@ -17,7 +17,7 @@ const detector=startDetector();
 const rules=openRules(new URL('../../.local/rules.sqlite',import.meta.url),secret);
 const decide = event => classify(secret, rules.apply(event), detector);
 const host = '127.0.0.1:8787';
-const state = { connection: 'Offline', qr: '', workflow: 'Checking', rows: [] };
+const state = { connection: 'Offline', qr: '', workflow: 'Checking', rows: [], learning: learningPolicy };
 let memory, socket, storage, generation = 0;
 function publish(row) {
   row.id=crypto.randomUUID();

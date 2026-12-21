@@ -1,6 +1,8 @@
 import { createHmac } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 
+export const learningPolicy = Object.freeze({target:3, minutes:10});
+
 // Evidence is an owner reply to a distinct observed message, scoped to this account and group.
 export function learning(path, secret, owner) {
   const db = new DatabaseSync(path);
@@ -35,19 +37,22 @@ export function learning(path, secret, owner) {
       const ids=new Set(JSON.parse(row?.evidence || '[]'));
       ids.add(hash(ref,id));
       db.prepare('INSERT OR REPLACE INTO contacts(account,ref,evidence,state) VALUES (?,?,?,?)')
-        .run(account,ref,JSON.stringify([...ids]),ids.size>=3?'pending':'collecting');
+        .run(account,ref,JSON.stringify([...ids]),ids.size>=learningPolicy.target?'pending':'collecting');
     },
     list() {
-      return db.prepare("SELECT ref,state,priority FROM contacts WHERE account=? AND state != 'collecting'").all(account);
+      return db.prepare(`SELECT ref,state,priority,json_array_length(evidence) AS replies
+        FROM contacts WHERE account=?
+        ORDER BY CASE state WHEN 'pending' THEN 0 WHEN 'collecting' THEN 1 WHEN 'active' THEN 2 ELSE 3 END,
+          replies DESC, ref`).all(account);
     },
     change(ref,state,priority='normal') {
       const current=lookup(ref);
-      if(!current || current.state==='collecting' || !['normal','critical'].includes(priority)) return false;
+      if(!current) return false;
       if(state==='forget') {
         db.prepare('DELETE FROM contact_aliases WHERE account=? AND ref=?').run(account,ref);
         return !!db.prepare('DELETE FROM contacts WHERE account=? AND ref=?').run(account,ref).changes;
       }
-      if(!['active','dismissed'].includes(state)) return false;
+      if(current.state==='collecting' || !['normal','critical'].includes(priority) || !['active','dismissed'].includes(state)) return false;
       return !!db.prepare('UPDATE contacts SET state=?,priority=? WHERE account=? AND ref=?')
         .run(state,priority,account,ref).changes;
     },

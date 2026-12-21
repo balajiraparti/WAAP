@@ -34,8 +34,17 @@ test('only one self-send for a match across history, duplicates and echoes', asy
   await pipe.accept({type:'append',messages:[item]},socket);
   assert.equal(sends.length,0);
   await pipe.accept({type:'notify',messages:[item,item,incoming('Deadline','2',true),incoming('(Pingmark) echo','3'),incoming('(WAAA) echo','4')]},socket);
-  assert.deepEqual(sends,[{to:'12025550104@s.whatsapp.net',text:'(Pingmark) [NORMAL · Keyword] Deadline',linkPreview:null}]);
+  assert.deepEqual(sends,[{to:'12025550104@s.whatsapp.net',text:'(Pingmark) [NORMAL · Keyword] 🔑 Deadline',linkPreview:null}]);
   assert.equal(rows[0].status,'Submitted to self');
+});
+
+test('each alert category has a single icon and preserves the original text',async()=>{
+  const cases={Urgent:'🚨',Deadline:'⏳',Meeting:'📅',Interview:'💼',Cancellation:'❌',VIP:'⭐',Promotion:'🏷️',Routine:'💬',Other:'🔔'};
+  const {pipe,socket,sends}=fixture(async event=>({category:event.messageId,severity:'critical',alert:'masked'}));
+  for(const [category,icon] of Object.entries(cases)){
+    await pipe.accept({type:'notify',messages:[incoming('hello 🌍',category)]},socket);
+    assert.equal(sends.at(-1).text,'(Pingmark) [CRITICAL · '+category+'] '+icon+' hello 🌍');
+  }
 });
 
 test('workflow failure never sends or blocks the next result', async () => {
@@ -70,10 +79,17 @@ test('three distinct owner quotes propose group priority, approval persists unti
   const push=(...messages)=>pipe.accept({type:'notify',messages},socket);
   const reply=id=>({...incoming('',id+'reply',true),message:{extendedTextMessage:{text:'ok',contextInfo:{stanzaId:id}}}});
   await push(incoming('hello','1'),incoming('hello','2'),incoming('hello','3'));
-  await push(reply('1'),reply('2'),reply('2'));
-  assert.equal(memory.list().length,0);
+  await push(reply('1'));
+  assert.equal(memory.list()[0]?.replies,1);
+  await push(reply('2'),{...reply('2'),key:{...reply('2').key,id:'another-reply'}});
+  const [progress]=memory.list();
+  assert.equal(progress.replies,2);
+  assert.equal(progress.state,'collecting');
+  assert.equal(memory.change(progress.ref,'active'),false);
   await push(reply('3'));
-  const [{ref,state}]=memory.list();
+  const [{ref,state,replies}]=memory.list();
+  assert.equal(replies,3);
+  assert.equal(memory.active(ref),false);
   assert.equal(state,'pending');
   assert.ok(rows[0].sender.includes(ref.slice(0,8)));
   assert.ok(memory.change(ref,'active'));
@@ -83,6 +99,28 @@ test('three distinct owner quotes propose group priority, approval persists unti
   await push(incoming('hello','5'));
   assert.equal(flags.at(-1),false);
   memory.close();
+});
+
+test('insights count only timely quoted replies to eligible group texts',async t=>{
+  const memory=learning(':memory:','test','owner');
+  t.after(()=>memory.close());
+  let now=Date.now();
+  t.mock.method(Date,'now',()=>now);
+  const {pipe,socket}=fixture(async()=>({alert:null}),memory);
+  const push=(...messages)=>pipe.accept({type:'notify',messages},socket);
+  const reply=id=>({...incoming('',id+'reply',true),message:{extendedTextMessage:{text:'ok',contextInfo:{stanzaId:id}}}});
+  await push(incoming('OTP 123456','blocked'),reply('blocked'),incoming('hello','late'));
+  now+=600001;
+  await push(reply('late'));
+  const id='1000000004@g.us';
+  pipe.update([{id,archived:false}]);
+  await push(incoming('hello','unmuted'),reply('unmuted'));
+  pipe.update([{id,muteEndTime:-1}]);
+  await push(incoming('hello','timely'),incoming('ok','unquoted',true));
+  assert.deepEqual(memory.list(),[]);
+  now+=600000;
+  await push(reply('timely'));
+  assert.equal(memory.list()[0].replies,1);
 });
 
 test('learned priority follows linked sender identifiers through the pipeline',async()=>{
@@ -116,7 +154,8 @@ test('only read revokes and external deletion of own group posts notify once',as
   await pipe.revisions([{key:direct.key,update:{status:4}},revoke(direct),revoke(b),revoke(b),revoke(c)],socket);
   assert.equal(sends.length,3);
   assert.ok(sends.every(s=>s.text.startsWith('(Pingmark)')&&!s.text.includes('private')));
-  assert.match(sends[2].text,/admin/);
+  assert.match(sends[0].text,/🗑️ A message/);
+  assert.match(sends[2].text,/🛡️ A group admin/);
 });
 
 test('restoration is per event, self-only and never uses model text or blocked content',async()=>{
@@ -125,7 +164,7 @@ test('restoration is per event, self-only and never uses model text or blocked c
   }));
   const messages=['Please send a form to Ravi Kumar','Please reply to Mira at mira@example.org','OTP 123456'];
   await pipe.accept({type:'notify',messages:messages.map((s,i)=>incoming(s,String(i)))},socket);
-  assert.deepEqual(sends.map(s=>s.text),messages.slice(0,2).map(s=>'(Pingmark) [NORMAL · Action] '+s));
+  assert.deepEqual(sends.map(s=>s.text),messages.slice(0,2).map(s=>'(Pingmark) [NORMAL · Action] 📋 '+s));
   assert.ok(sends.every(s=>s.to==='12025550104@s.whatsapp.net'));
   assert.doesNotMatch(JSON.stringify(rows),/Ravi|Mira|example|123456/i);
 });
