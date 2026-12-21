@@ -15,7 +15,7 @@ const modelAuth={id:'WaapFreeModel001',name:'WAAP FreeModel'};
 w.nodes.find(n=>n.name==='Classify with FreeModel').credentials={httpHeaderAuth:modelAuth};
 const creds=[{id,name,type:'httpHeaderAuth',data:{name:'x-waaa-secret',value:secret}}];
 const nvAuth={id:'WaapNvidiaAuth01',name:'WAAP NVIDIA'};
-w.nodes.find(n=>n.name==='NVIDIA Decider').credentials={httpHeaderAuth:nvAuth};
+w.nodes.find(n=>n.name==='NVIDIA Nemotron').credentials={httpHeaderAuth:nvAuth};
 const nvKey=(process.env.NVIDIA_API_KEY || require('node:util').parseEnv(fs.readFileSync('.env','utf8')).NVIDIA_API_KEY)?.trim();
 if(nvKey){
   creds.push({...nvAuth,type:'httpHeaderAuth',data:{name:'Authorization',value:'Bearer '+nvKey}});

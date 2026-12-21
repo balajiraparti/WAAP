@@ -140,7 +140,7 @@ function pairing(){
     '<p class="quiet notice">Baileys is unofficial. Linking can lead to account restrictions. Keep pairing codes private. Eligible masked text goes to FreeModel and may go to NVIDIA on failure. Detection can miss private details.</p>'+
     '<div class="actions">'+button(linked()?'Stop monitoring':stopping()?'Cancel pairing':'Connect WhatsApp','connection','primary')+'</div>'+
     '<p class="quiet notice">Closing this tab leaves monitoring running. Stop monitoring clears activity and keeps your saved link.</p></div>',
-    '<h3>Local services</h3>'+facts({WhatsApp:state.connection,n8n:state.workflow,'PII detector':state.detector,Classifier:'FreeModel · GPT-6.2 Astra → NVIDIA Decider → Local rules',Destination:'Message Yourself'})+
+    '<h3>Local services</h3>'+facts({WhatsApp:state.connection,n8n:state.workflow,'PII detector':state.detector,Classifier:'FreeModel · GPT-6.2 Astra → NVIDIA Nemotron 3.5 Super VL → Local rules',Destination:'Message Yourself'})+
     '<p class="quiet">The portal masks previews. Live alerts include original text in your self-chat.</p>',true);
 }
 function testView(){

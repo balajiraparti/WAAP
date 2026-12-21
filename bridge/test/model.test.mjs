@@ -23,25 +23,28 @@ test('FreeModel request forwards only text from the event', () => {
   assert.deepEqual(payload.messages[1],{role:'user',content:event.modelText});
   assert.doesNotMatch(JSON.stringify(payload),/PRIVATE_/);
 });
-test('NVIDIA sees only isolated text and validated scores preserve priority floors',()=>{
-  const expr=params('NVIDIA Decider').jsonBody;
+test('NVIDIA sees only isolated text and validated Nemotron decisions preserve priority floors',()=>{
+  const expr=params('NVIDIA Nemotron').jsonBody;
   const payload=JSON.parse(new Function('$','return '+expr.slice(3,-2).trim())(name=>{
     assert.equal(name,'Isolate masked text');
     return {first:()=>({json:{text:event.modelText}})};
   }));
-  assert.equal(payload.state,event.modelText);
+  assert.equal(payload.model,'nvidia/nemotron-3.5-super-vl-120b-a12b');
+  assert.deepEqual(payload.messages[1],{role:'user',content:event.modelText});
   assert.doesNotMatch(JSON.stringify(payload),/PRIVATE_|Your call starts/);
   const outage={statusCode:503,body:{error:'PRIVATE_ERROR'}};
-  const scores=(alert,urgent)=>({statusCode:200,body:{answers:{alert:{type:'noul',noul:alert},urgent:{type:'noul',noul:urgent}}}});
-  const action=run(outage,undefined,scores(.96,.1));
+  const response=(severity,category)=>({statusCode:200,body:{choices:[{message:{content:JSON.stringify({severity,category,alert:'fake'})}}]}});
+  const action=run(outage,undefined,response('normal','Deadline'));
   assert.equal(action.classifier,'NVIDIA');
   assert.equal(action.severity,'normal');
+  assert.equal(action.category,'Deadline');
+  assert.doesNotMatch(action.alert,/fake/);
   assert.doesNotMatch(JSON.stringify(action),/PRIVATE_ERROR/);
-  assert.equal(run('bad',undefined,scores(.99,.98)).severity,'critical');
-  assert.equal(run(outage,{category:'VIP',severity:'critical'},scores(.01,.01)).severity,'critical');
-  assert.equal(run(outage,undefined,scores('1',2)).classifier,'Local fallback');
+  assert.equal(run('bad',undefined,response('critical','Urgent')).severity,'critical');
+  assert.equal(run(outage,{category:'VIP',severity:'critical'},response('none','Routine')).severity,'critical');
+  assert.equal(run(outage,undefined,response('critical','Injected')).classifier,'Local fallback');
   assert.equal(run(outage,undefined,{statusCode:503}).classifier,'Local fallback');
-  assert.equal(run(outage,{skip:true,category:'Blocked',severity:'none'},scores(1,1)).alert,null);
+  assert.equal(run(outage,{skip:true,category:'Blocked',severity:'none'},response('critical','Urgent')).alert,null);
 });
 test('semantic decision overrides keyword baseline, never uses generated text or routing', () => {
   const result=run('{"severity":"critical","category":"Meeting","alert":"fake","to":"other"}');

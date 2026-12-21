@@ -255,3 +255,11 @@ Added one category emoji after the Pingmark header in portal previews and self-c
 ## 2026-12-21 FreeModel recovery and NVIDIA fallback
 
 Confirmed HTTP 503 on GPT-6 Luna. The same credential returned a valid decision with GPT-6.2 Astra. Installed Astra plus a masked NVIDIA Decider fallback and retained local rules on provider failure. Verified the deployed primary with synthetic input and tested NVIDIA score handling, privacy and priority floors offline. NVIDIA returned HTTP 503 for unavailable safety screening, so live NVIDIA decisions remain unverified. Next recheck NVIDIA availability and test a linked phone alert. Publishing with the pending Learning Insights and emoji changes requires the original FreeModel integration check to pass.
+
+## 2026-12-21 NVIDIA availability check
+
+Tested three fictional inputs directly against NVIDIA using the workflow payload and timeout. Two timed out and one returned 503 for unavailable safety screening. No live scores were returned. No workflow changes or phone sends. Repeat after service recovery before assessing accuracy.
+
+## 2026-12-21 NVIDIA Nemotron fallback
+
+Replaced Decider with nvidia/nemotron-3.5-super-vl-120b-a12b chat completions. Installed the workflow with masked text isolation, validated category and severity, and local fallback. Verified the live primary via n8n. Tested NVIDIA directly with the workflow payload and parser on three fictional cases. Deadline, cancellation and routine classifications passed, with one HTTP 503 before a successful retry. The provider remains intermittent. Next verify a natural failover in Activity.
