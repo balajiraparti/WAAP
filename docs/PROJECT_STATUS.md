@@ -263,3 +263,7 @@ Tested three fictional inputs directly against NVIDIA using the workflow payload
 ## 2026-12-21 NVIDIA Nemotron fallback
 
 Replaced Decider with nvidia/nemotron-3.5-super-vl-120b-a12b chat completions. Installed the workflow with masked text isolation, validated category and severity, and local fallback. Verified the live primary via n8n. Tested NVIDIA directly with the workflow payload and parser on three fictional cases. Deadline, cancellation and routine classifications passed, with one HTTP 503 before a successful retry. The provider remains intermittent. Next verify a natural failover in Activity.
+
+## 2026-12-22 Release to main
+
+Requested release of dev to main. Fetched both branches and verified a clean working tree and a fast-forward path with 19 commits ahead of main. No tracked local runtime files or matching provider keys were found in the release checks. The standard release checks use offline fixtures and do not verify phone delivery. Next verify both remote branch tips after the fast-forward and continue development on dev.
