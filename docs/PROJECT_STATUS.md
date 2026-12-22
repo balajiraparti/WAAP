@@ -271,3 +271,7 @@ Requested release of dev to main. Fetched both branches and verified a clean wor
 ## 2026-12-22 README and portal results
 
 Documented first-time setup, daily startup, architecture, privacy boundaries, design decisions and test commands. Captured Activity, Alert rules and Learning Insights using fictional data, local workflow results and a simulated phone. Reviewed screenshots, checked relative links and parsed the PowerShell examples. A clean installation and real phone delivery were not exercised. Next verify setup on a fresh Windows checkout.
+
+## 2026-12-22 README release to main
+
+Confirmed main is the GitHub default and trails dev by one documentation commit. Checked the three embedded screenshot paths against the release files. This release changes documentation only. Next verify both published branch tips and the image references on main. Authenticated browser rendering is separate from Git verification.
