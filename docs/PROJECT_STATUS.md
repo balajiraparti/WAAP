@@ -267,3 +267,7 @@ Replaced Decider with nvidia/nemotron-3.5-super-vl-120b-a12b chat completions. I
 ## 2026-12-22 Release to main
 
 Requested release of dev to main. Fetched both branches and verified a clean working tree and a fast-forward path with 19 commits ahead of main. No tracked local runtime files or matching provider keys were found in the release checks. The standard release checks use offline fixtures and do not verify phone delivery. Next verify both remote branch tips after the fast-forward and continue development on dev.
+
+## 2026-12-22 README and portal results
+
+Documented first-time setup, daily startup, architecture, privacy boundaries, design decisions and test commands. Captured Activity, Alert rules and Learning Insights using fictional data, local workflow results and a simulated phone. Reviewed screenshots, checked relative links and parsed the PowerShell examples. A clean installation and real phone delivery were not exercised. Next verify setup on a fresh Windows checkout.
